@@ -1,0 +1,95 @@
+# KDD99 Intrusion Detection
+
+Projekt pracy inżynierskiej poświęcony porównaniu metod uczenia maszynowego
+oraz przygotowaniu aplikacji klasyfikującej ruch sieciowy na podstawie zbioru
+KDD Cup 1999.
+
+## Cel projektu
+
+Projekt obejmuje dwa główne etapy:
+
+1. część badawczą, w której zostaną przygotowane dane i porównane algorytmy
+   klasyfikacji;
+2. część aplikacyjną, prezentującą działanie wybranego modelu na symulowanym
+   strumieniu rekordów sieciowych.
+
+Porównywane będą następujące algorytmy:
+
+- Decision Tree,
+- Random Forest,
+- k-Nearest Neighbors,
+- Logistic Regression,
+- Gaussian Naive Bayes,
+- Multi-layer Perceptron.
+
+Modele będą rozpoznawały pięć klas ruchu:
+
+- `Normal`,
+- `DoS`,
+- `Probe`,
+- `R2L`,
+- `U2R`.
+
+Głównym kryterium wyboru algorytmu będzie średnia wartość macro F1 uzyskana
+w pięciokrotnej stratyfikowanej walidacji krzyżowej. Zbiór `corrected` zostanie
+zachowany jako niezależny zbiór testowy.
+
+## Wymagania
+
+- Python 3.12 lub nowszy,
+- zależności wymienione w `pyproject.toml`.
+
+## Instalacja środowiska deweloperskiego
+
+W systemie Windows:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -e ".[dev]"
+```
+
+## Kontrola jakości
+
+```powershell
+ruff check .
+ruff format --check .
+pytest
+```
+
+Automatyczne formatowanie kodu można uruchomić poleceniem:
+
+```powershell
+ruff format .
+```
+
+## Dane
+
+Dane KDD Cup 1999 nie są przechowywane w repozytorium. Lokalne pliki należy
+umieszczać w katalogu `data/`, który jest ignorowany przez Git. Dotyczy to
+między innymi zbiorów `kddcup.data_10_percent` i `corrected`.
+
+Modele zapisane w formacie `.joblib` również nie są dodawane do Git.
+
+## Konwencja pracy z Git
+
+Każda funkcjonalność powstaje na osobnej gałęzi. Stosowane prefiksy:
+
+- `feat/` — nowe funkcjonalności,
+- `fix/` — poprawki błędów,
+- `test/` — testy,
+- `docs/` — dokumentacja,
+- `refactor/` — zmiany struktury kodu bez zmiany zachowania,
+- `chore/` — konfiguracja i prace techniczne.
+
+Pierwszą gałęzią roboczą jest `chore/project-setup`.
+
+## Planowana struktura
+
+```text
+src/ids_kdd99/    kod źródłowy projektu
+tests/            testy automatyczne
+data/             lokalne dane, poza repozytorium
+artifacts/        wyniki i zapisane modele, poza repozytorium
+```

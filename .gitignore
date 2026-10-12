@@ -1,0 +1,51 @@
+# Środowiska wirtualne
+.venv/
+venv/
+
+# Ustawienia edytorów i IDE
+.idea/
+.vscode/
+
+# Pliki Pythona i narzędzi
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Artefakty budowania pakietu
+build/
+dist/
+*.egg-info/
+
+# Dane i wyniki eksperymentów
+data/
+artifacts/
+models/
+reports/generated/
+*.joblib
+*.pkl
+
+# Pliki zbioru KDD Cup 1999 niezależnie od położenia
+kddcup.data*
+corrected*
+*.names
+
+# Archiwa i duże pliki danych
+*.gz
+*.zip
+*.tar
+*.csv
+*.parquet
+
+# Sekrety i lokalna konfiguracja
+.env
+.env.*
+!.env.example
+
+# Pliki systemowe
+.DS_Store
+Thumbs.db
