@@ -79,6 +79,9 @@ Szczegółowa instrukcja pobrania i umieszczenia plików znajduje się w
 Wyniki pierwszej analizy rzeczywistych zbiorów i zasady ich czyszczenia
 znajdują się w [`docs/data-analysis.md`](docs/data-analysis.md).
 
+Sposób rozdzielenia cech, kodowania kategorii i skalowania opisano w
+[`docs/preprocessing.md`](docs/preprocessing.md).
+
 ## Konwencja pracy z Git
 
 Każda funkcjonalność powstaje na osobnej gałęzi. Stosowane prefiksy:
