@@ -4,6 +4,7 @@ import warnings
 
 import pandas as pd
 from sklearn.exceptions import ConvergenceWarning
+from sklearn.linear_model import LogisticRegression
 from sklearn.naive_bayes import GaussianNB
 from sklearn.neural_network import MLPClassifier
 from sklearn.preprocessing import StandardScaler
@@ -80,3 +81,12 @@ def test_mlp_is_reproducible() -> None:
 
     assert isinstance(pipeline.named_steps["classifier"], MLPClassifier)
     assert pipeline.named_steps["classifier"].random_state == 42
+
+
+def test_logistic_regression_has_extended_iteration_limit() -> None:
+    """Regresja powinna mieć zapas iteracji potrzebny do osiągnięcia zbieżności."""
+    pipeline = build_model_pipelines(FEATURE_COLUMNS)["logistic_regression"]
+    classifier = pipeline.named_steps["classifier"]
+
+    assert isinstance(classifier, LogisticRegression)
+    assert classifier.max_iter == 1000

@@ -12,8 +12,12 @@ Projekt porównuje sześć klasyfikatorów:
 6. Multi-layer Perceptron.
 
 Każdy klasyfikator jest połączony z odpowiednim preprocesorem w jednym
-obiekcie `Pipeline`. Parametry modeli pozostają domyślne. Dla algorytmów
-losowych ustawiono jedynie `random_state=42`, aby wyniki były powtarzalne.
+obiekcie `Pipeline`. Parametry modeli pozostają domyślne poza ustawieniami
+technicznymi: dla algorytmów losowych zastosowano `random_state=42`, k-NN
+wykorzystuje wszystkie rdzenie przez `n_jobs=-1`, a regresja logistyczna ma
+`max_iter=1000`. Większy limit iteracji zapobiega kończeniu optymalizacji przed
+osiągnięciem zbieżności na rzeczywistym zbiorze; nie narzuca liczby iteracji,
+lecz pozwala algorytmowi zatrzymać się zgodnie z kryterium zbieżności.
 
 ## Warianty preprocessingu
 
