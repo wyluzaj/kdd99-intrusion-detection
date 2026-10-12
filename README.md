@@ -82,6 +82,9 @@ znajdują się w [`docs/data-analysis.md`](docs/data-analysis.md).
 Sposób rozdzielenia cech, kodowania kategorii i skalowania opisano w
 [`docs/preprocessing.md`](docs/preprocessing.md).
 
+Konfigurację sześciu modeli, walidacji krzyżowej i metryk opisano w
+[`docs/model-pipelines.md`](docs/model-pipelines.md).
+
 ## Konwencja pracy z Git
 
 Każda funkcjonalność powstaje na osobnej gałęzi. Stosowane prefiksy:
