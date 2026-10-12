@@ -12,6 +12,7 @@
 - opis liczebności klas i typów cech,
 - wykrycie brakujących lub nieprawidłowych wartości,
 - usunięcie dokładnych duplikatów,
+- usunięcie ze zbioru testowego rekordów obecnych także w zbiorze bazowym,
 - usunięcie kolumn stałych,
 - zapis statystyk czyszczenia umożliwiających opisanie procesu w pracy.
 
