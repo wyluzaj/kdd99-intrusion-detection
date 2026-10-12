@@ -11,6 +11,7 @@ __pycache__/
 *.py[cod]
 *$py.class
 .pytest_cache/
+.pytest-tmp/
 .ruff_cache/
 .mypy_cache/
 .coverage
@@ -21,11 +22,11 @@ build/
 dist/
 *.egg-info/
 
-# Dane i wyniki eksperymentów
-data/
-artifacts/
-models/
-reports/generated/
+# Dane i wyniki eksperymentów w katalogu głównym projektu
+/data/
+/artifacts/
+/models/
+/reports/generated/
 *.joblib
 *.pkl
 
