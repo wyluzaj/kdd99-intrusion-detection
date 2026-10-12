@@ -95,6 +95,9 @@ Wyniki końcowego treningu Random Forest i testu na niezależnym zbiorze
 `corrected` opisano w
 [`docs/final-model-results.md`](docs/final-model-results.md).
 
+Instrukcja uruchomienia dashboardu znajduje się w
+[`docs/application.md`](docs/application.md).
+
 ## Konwencja pracy z Git
 
 Każda funkcjonalność powstaje na osobnej gałęzi. Stosowane prefiksy:
