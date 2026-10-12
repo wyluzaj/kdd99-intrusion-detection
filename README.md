@@ -85,6 +85,12 @@ Sposób rozdzielenia cech, kodowania kategorii i skalowania opisano w
 Konfigurację sześciu modeli, walidacji krzyżowej i metryk opisano w
 [`docs/model-pipelines.md`](docs/model-pipelines.md).
 
+Instrukcja uruchamiania porównania i zapisu wyników znajduje się w
+[`docs/experiment.md`](docs/experiment.md).
+
+Ranking sześciu modeli oraz interpretacja metryk klas i czasów znajdują się
+w [`docs/model-comparison-results.md`](docs/model-comparison-results.md).
+
 ## Konwencja pracy z Git
 
 Każda funkcjonalność powstaje na osobnej gałęzi. Stosowane prefiksy:

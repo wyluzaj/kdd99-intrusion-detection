@@ -21,6 +21,9 @@ dev = [
     "ruff>=0.8",
 ]
 
+[project.scripts]
+kdd99-compare = "ids_kdd99.cli:main"
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/ids_kdd99"]
 

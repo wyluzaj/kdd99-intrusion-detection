@@ -43,10 +43,10 @@ def build_model_pipelines(
             False,
             True,
         ),
-        ("knn", KNeighborsClassifier(), True, True),
+        ("knn", KNeighborsClassifier(n_jobs=-1), True, True),
         (
             "logistic_regression",
-            LogisticRegression(random_state=RANDOM_STATE),
+            LogisticRegression(max_iter=1000, random_state=RANDOM_STATE),
             True,
             True,
         ),
