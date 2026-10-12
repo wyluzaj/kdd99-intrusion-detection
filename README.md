@@ -76,6 +76,9 @@ Szczegółowa instrukcja pobrania i umieszczenia plików znajduje się w
 [`docs/data.md`](docs/data.md), a kolejne etapy opisuje
 [`docs/plan.md`](docs/plan.md).
 
+Wyniki pierwszej analizy rzeczywistych zbiorów i zasady ich czyszczenia
+znajdują się w [`docs/data-analysis.md`](docs/data-analysis.md).
+
 ## Konwencja pracy z Git
 
 Każda funkcjonalność powstaje na osobnej gałęzi. Stosowane prefiksy:
