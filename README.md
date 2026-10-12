@@ -72,6 +72,10 @@ między innymi zbiorów `kddcup.data_10_percent` i `corrected`.
 
 Modele zapisane w formacie `.joblib` również nie są dodawane do Git.
 
+Szczegółowa instrukcja pobrania i umieszczenia plików znajduje się w
+[`docs/data.md`](docs/data.md), a kolejne etapy opisuje
+[`docs/plan.md`](docs/plan.md).
+
 ## Konwencja pracy z Git
 
 Każda funkcjonalność powstaje na osobnej gałęzi. Stosowane prefiksy:

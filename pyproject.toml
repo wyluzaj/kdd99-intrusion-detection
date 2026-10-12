@@ -25,7 +25,7 @@ dev = [
 packages = ["src/ids_kdd99"]
 
 [tool.pytest.ini_options]
-addopts = "-ra"
+addopts = "-ra --basetemp=.pytest-tmp"
 pythonpath = ["src"]
 testpaths = ["tests"]
 
