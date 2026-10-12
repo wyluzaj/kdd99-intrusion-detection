@@ -91,6 +91,10 @@ Instrukcja uruchamiania porównania i zapisu wyników znajduje się w
 Ranking sześciu modeli oraz interpretacja metryk klas i czasów znajdują się
 w [`docs/model-comparison-results.md`](docs/model-comparison-results.md).
 
+Wyniki końcowego treningu Random Forest i testu na niezależnym zbiorze
+`corrected` opisano w
+[`docs/final-model-results.md`](docs/final-model-results.md).
+
 ## Konwencja pracy z Git
 
 Każda funkcjonalność powstaje na osobnej gałęzi. Stosowane prefiksy:

@@ -23,6 +23,7 @@ dev = [
 
 [project.scripts]
 kdd99-compare = "ids_kdd99.cli:main"
+kdd99-evaluate-final = "ids_kdd99.final_cli:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/ids_kdd99"]
