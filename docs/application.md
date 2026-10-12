@@ -28,8 +28,17 @@ Domyślne lokalizacje:
 
 ## Obsługa
 
-Suwak określa liczbę rekordów przetwarzanych po naciśnięciu przycisku
-„Przetwórz partię”. Dashboard pokazuje:
+Po otwarciu aplikacji strumień uruchamia się automatycznie. Dane testowe są
+tasowane w powtarzalny sposób z `random_state=42`, aby kolejne fragmenty
+zawierały reprezentatywną mieszankę klas. Aplikacja przetwarza 100 rekordów
+co 0,5 sekundy, czyli symuluje około 200 zdarzeń na sekundę.
+
+Użytkownik nie wybiera liczby rekordów. Może jedynie:
+
+- wstrzymać i wznowić strumień,
+- rozpocząć symulację od początku.
+
+Dashboard pokazuje:
 
 - stan ostatniego rekordu,
 - liczbę przetworzonych rekordów,

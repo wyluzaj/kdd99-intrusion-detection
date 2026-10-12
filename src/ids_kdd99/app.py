@@ -21,6 +21,9 @@ from ids_kdd99.streaming import (
 DEFAULT_MODEL_PATH = Path("artifacts/final-model/random_forest.joblib")
 DEFAULT_TRAINING_PATH = Path("data/raw/kddcup.data_10_percent_corrected")
 DEFAULT_TEST_PATH = Path("data/raw/corrected")
+STREAM_BATCH_SIZE = 100
+STREAM_INTERVAL_SECONDS = 0.5
+STREAM_RANDOM_STATE = 42
 
 
 @st.cache_resource
@@ -40,7 +43,10 @@ def load_test_dataset(training_path: str, test_path: str) -> pd.DataFrame:
         cleaning_plan,
         reference_dataset=raw_training,
     )
-    return cleaned_test
+    return cleaned_test.sample(
+        frac=1,
+        random_state=STREAM_RANDOM_STATE,
+    ).reset_index(drop=True)
 
 
 def main() -> None:
@@ -61,7 +67,9 @@ def main() -> None:
         model_path = st.text_input("Model", str(DEFAULT_MODEL_PATH))
         training_path = st.text_input("Dane treningowe", str(DEFAULT_TRAINING_PATH))
         test_path = st.text_input("Dane strumienia", str(DEFAULT_TEST_PATH))
-        batch_size = st.slider("Rekordów w partii", 1, 500, 25)
+        st.caption(
+            f"Symulacja: {STREAM_BATCH_SIZE} rekordów co {STREAM_INTERVAL_SECONDS:g} s."
+        )
 
     try:
         pipeline = load_model(model_path)
@@ -75,39 +83,62 @@ def main() -> None:
         st.stop()
 
     _initialize_state()
-    first_button, second_button, progress_column = st.columns([1, 1, 3])
+    _show_stream_controls(len(dataset))
+    _stream_dashboard(pipeline, dataset)
+
+
+def _show_stream_controls(dataset_size: int) -> None:
+    """Pokaż sterowanie niezależne od automatycznego odświeżania."""
+    first_button, second_button, _ = st.columns([1, 1, 3])
     with first_button:
-        process_next = st.button(
-            "Przetwórz partię",
+        toggle_label = "Wstrzymaj" if st.session_state.stream_running else "Wznów"
+        st.button(
+            toggle_label,
             type="primary",
-            disabled=st.session_state.stream_position >= len(dataset),
+            disabled=st.session_state.stream_position >= dataset_size,
             width="stretch",
+            on_click=_toggle_stream,
         )
     with second_button:
-        reset = st.button("Resetuj", width="stretch")
+        st.button(
+            "Od początku",
+            width="stretch",
+            on_click=_reset_state,
+        )
 
-    if reset:
-        _reset_state()
-        st.rerun()
-    if process_next:
+
+@st.fragment(run_every=STREAM_INTERVAL_SECONDS)
+def _stream_dashboard(pipeline, dataset: pd.DataFrame) -> None:
+    """Automatycznie przetwarzaj i odświeżaj symulowany strumień."""
+    if st.session_state.stream_running and st.session_state.stream_position < len(
+        dataset
+    ):
         new_events = predict_stream_batch(
             pipeline,
             dataset,
             st.session_state.stream_position,
-            batch_size,
+            STREAM_BATCH_SIZE,
         )
         st.session_state.stream_events = pd.concat(
             [st.session_state.stream_events, new_events],
             ignore_index=True,
         )
         st.session_state.stream_position += len(new_events)
+        if st.session_state.stream_position >= len(dataset):
+            st.session_state.stream_running = False
 
-    with progress_column:
-        position = st.session_state.stream_position
-        st.progress(
-            position / len(dataset),
-            text=f"Przetworzono {position:,} z {len(dataset):,}",
-        )
+    if st.session_state.stream_position >= len(dataset):
+        st.success("Przetwarzanie zakończone")
+    elif st.session_state.stream_running:
+        st.info("● Strumień aktywny")
+    else:
+        st.warning("Strumień wstrzymany")
+
+    position = st.session_state.stream_position
+    st.progress(
+        position / len(dataset),
+        text=f"Przetworzono {position:,} z {len(dataset):,}",
+    )
 
     events = st.session_state.stream_events
     summary = summarize_stream(events)
@@ -123,12 +154,20 @@ def _initialize_state() -> None:
         st.session_state.stream_position = 0
     if "stream_events" not in st.session_state:
         st.session_state.stream_events = pd.DataFrame(columns=EVENT_COLUMNS)
+    if "stream_running" not in st.session_state:
+        st.session_state.stream_running = True
 
 
 def _reset_state() -> None:
     """Wyczyść postęp i zdarzenia bieżącej symulacji."""
     st.session_state.stream_position = 0
     st.session_state.stream_events = pd.DataFrame(columns=EVENT_COLUMNS)
+    st.session_state.stream_running = True
+
+
+def _toggle_stream() -> None:
+    """Przełącz stan uruchomienia symulowanego strumienia."""
+    st.session_state.stream_running = not st.session_state.stream_running
 
 
 def _show_status(events: pd.DataFrame) -> None:
