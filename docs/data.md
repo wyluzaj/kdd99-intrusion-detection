@@ -6,7 +6,7 @@ Do wykonania projektu potrzebne są dwa pliki:
 
 | Plik | Zastosowanie |
 |---|---|
-| `kddcup.data_10_percent` | walidacja krzyżowa i trening końcowego modelu |
+| `kddcup.data_10_percent_corrected` | walidacja krzyżowa i trening końcowego modelu |
 | `corrected` | niezależny test końcowego modelu i symulacja w aplikacji |
 
 Pomocniczo można pobrać również `kddcup.names` oraz
@@ -25,9 +25,14 @@ Rozpakowane pliki należy umieścić w następującym katalogu:
 
 ```text
 data/raw/
-├── kddcup.data_10_percent
+├── kddcup.data_10_percent_corrected
 └── corrected
 ```
+
+Nazwa archiwum zawiera fragment `kddcup.data_10_percent.zip`, natomiast
+znajdujący się w nim rozpakowany plik może mieć nazwę
+`kddcup.data_10_percent_corrected`. Loader nie uzależnia działania od nazwy
+pliku.
 
 Katalog `data/` jest ignorowany przez Git. Pliki nie zostaną wysłane do
 repozytorium GitHub.
