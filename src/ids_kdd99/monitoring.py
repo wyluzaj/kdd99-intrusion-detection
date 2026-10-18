@@ -97,6 +97,37 @@ def analyze_batch(
     )
 
 
+def build_threat_timeline(
+    events: pd.DataFrame,
+    batch_size: int,
+    interval_seconds: float,
+    threshold: float,
+    window: int = 500,
+) -> pd.DataFrame:
+    """Zbuduj procentowy przebieg ruchu normalnego i podejrzanego."""
+    if batch_size <= 0 or interval_seconds <= 0:
+        raise ValueError("Rozmiar partii i interwał muszą być dodatnie.")
+    if not 0 < threshold <= 1:
+        raise ValueError("Próg alarmowy musi należeć do przedziału (0, 1].")
+    if events.empty:
+        return pd.DataFrame()
+
+    recent = events.tail(window).copy()
+    recent["batch"] = (recent["sequence_number"].astype(int) - 1) // batch_size
+    recent["is_suspicious"] = recent["predicted_class"] != "Normal"
+    suspicious_share = recent.groupby("batch")["is_suspicious"].mean() * 100
+    timeline = pd.DataFrame(
+        {
+            "Ruch normalny (%)": 100 - suspicious_share,
+            "Ruch podejrzany (%)": suspicious_share,
+            "Próg alarmowy (%)": threshold * 100,
+        }
+    )
+    timeline.index = (timeline.index + 1) * interval_seconds
+    timeline.index.name = "Czas symulacji [s]"
+    return timeline
+
+
 def advance_episode(
     active: ThreatEpisode | None,
     history: list[ThreatEpisode],

@@ -52,9 +52,15 @@ Zakładka **Monitoring** pokazuje:
 - udział alarmów w ostatniej partii,
 - czas trwania i średnią pewność aktywnego epizodu,
 - zalecane działanie,
-- wykres przebiegu ostatnich predykcji.
+- procentowy wykres ruchu normalnego i podejrzanego w czasie symulacji.
 
-Zakładka **Historia wykryć** przedstawia jeden wiersz dla całego okresu
+Każdy punkt wykresu odpowiada jednej partii 25 rekordów. Czerwona linia
+pokazuje udział predykcji innych niż `Normal`, zielona udział ruchu normalnego,
+a żółta stały próg alarmowy 25%. Wykres nie przedstawia przepustowości ani
+liczby rzeczywistych pakietów w sieci.
+
+Sekcja **Historia zakończonych zagrożeń** oraz zakładka **Historia wykryć**
+przedstawiają jeden wiersz dla całego okresu
 utrzymywania się danego zagrożenia. Nie pokazuje każdego rekordu jako osobnego
 incydentu.
 

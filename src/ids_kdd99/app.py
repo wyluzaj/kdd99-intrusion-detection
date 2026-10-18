@@ -13,6 +13,7 @@ from ids_kdd99.monitoring import (
     advance_episode,
     analyze_batch,
     build_monitoring_scenario,
+    build_threat_timeline,
 )
 from ids_kdd99.streaming import (
     EVENT_COLUMNS,
@@ -235,19 +236,38 @@ def _show_monitoring() -> None:
         )
         st.warning(f"**Zalecane działanie:** {recommendation}")
 
-    st.subheader("Przebieg ostatnich predykcji")
-    chart_data = _build_timeline(st.session_state.stream_events)
+    st.subheader("Udział podejrzanego ruchu w czasie")
+    chart_data = build_threat_timeline(
+        st.session_state.stream_events,
+        batch_size=STREAM_BATCH_SIZE,
+        interval_seconds=STREAM_INTERVAL_SECONDS,
+        threshold=ATTACK_SHARE_THRESHOLD,
+    )
     if chart_data.empty:
         st.caption("Oczekiwanie na pierwsze rekordy.")
     else:
-        st.line_chart(chart_data, height=280)
+        st.line_chart(
+            chart_data,
+            height=280,
+            color=["#2E7D32", "#D32F2F", "#F9A825"],
+        )
+        st.caption(
+            "Każdy punkt obejmuje 25 rekordów. Czerwona linia pokazuje odsetek "
+            "predykcji ataku; przekroczenie żółtego progu 25% uruchamia epizod."
+        )
 
-    st.subheader("Ostatnie wykrycia")
+    st.subheader("Historia zakończonych zagrożeń")
+    st.caption(
+        "Aktywne zagrożenie jest widoczne u góry. Do tej tabeli trafia dopiero "
+        "po powrocie ruchu poniżej progu alarmowego."
+    )
     recent = _episodes_table(st.session_state.episode_history[-5:])
-    if recent.empty:
-        st.caption("Żaden epizod zagrożenia nie został jeszcze zakończony.")
-    else:
-        st.dataframe(recent, hide_index=True, width="stretch")
+    history_placeholder = st.empty()
+    with history_placeholder.container():
+        if recent.empty:
+            st.caption("Żaden epizod zagrożenia nie został jeszcze zakończony.")
+        else:
+            st.dataframe(recent, hide_index=True, width="stretch")
 
 
 def _show_history() -> None:
@@ -293,22 +313,6 @@ def _show_model_evaluation(events: pd.DataFrame) -> None:
     with right:
         st.subheader("Macierz pomyłek")
         st.dataframe(build_confusion_table(events), width="stretch")
-
-
-def _build_timeline(events: pd.DataFrame, window: int = 500) -> pd.DataFrame:
-    """Zbuduj szereg liczby predykcji w kolejnych partiach strumienia."""
-    if events.empty:
-        return pd.DataFrame()
-    recent = events.tail(window).copy()
-    recent["Przedział"] = (
-        recent["sequence_number"].astype(int) - 1
-    ) // STREAM_BATCH_SIZE
-    timeline = pd.crosstab(recent["Przedział"], recent["predicted_class"])
-    preferred_order = ["Normal", "DoS", "Probe", "R2L", "U2R"]
-    return timeline.reindex(
-        columns=[column for column in preferred_order if column in timeline],
-        fill_value=0,
-    )
 
 
 def _episodes_table(episodes: list[ThreatEpisode]) -> pd.DataFrame:

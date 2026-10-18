@@ -9,6 +9,7 @@ from ids_kdd99.monitoring import (
     advance_episode,
     analyze_batch,
     build_monitoring_scenario,
+    build_threat_timeline,
 )
 
 
@@ -58,6 +59,24 @@ def test_treats_sparse_alerts_as_normal_state() -> None:
 
     assert signal.attack_class is None
     assert signal.attack_share == 0.25
+
+
+def test_builds_percentage_timeline_with_alarm_threshold() -> None:
+    """Wykres powinien pokazywać procent ruchu i czas zamiast numeru partii."""
+    events = pd.DataFrame(
+        {
+            "sequence_number": [1, 2, 3, 4],
+            "predicted_class": ["Normal", "DoS", "Probe", "Probe"],
+        }
+    )
+
+    timeline = build_threat_timeline(events, 2, 0.5, 0.25)
+
+    assert list(timeline.index) == [0.5, 1.0]
+    assert timeline.index.name == "Czas symulacji [s]"
+    assert list(timeline["Ruch podejrzany (%)"]) == [50.0, 100.0]
+    assert list(timeline["Ruch normalny (%)"]) == [50.0, 0.0]
+    assert list(timeline["Próg alarmowy (%)"]) == [25.0, 25.0]
 
 
 def test_opens_updates_and_closes_episode_after_two_normal_batches() -> None:
