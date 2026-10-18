@@ -9,7 +9,6 @@ description = "Porównanie modeli i klasyfikacja ruchu sieciowego KDD Cup 1999"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "altair>=5.5",
     "joblib>=1.4",
     "pandas>=2.2",
     "scikit-learn>=1.5",

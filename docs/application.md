@@ -5,6 +5,11 @@ jako symulowany strumień ruchu. Aplikacja korzysta z wcześniej wytrenowanego
 pipeline’u Random Forest, wykrywa spójne epizody zagrożeń i nie wykonuje
 treningu.
 
+Predykcje całego scenariusza są przygotowywane jednorazowo po uruchomieniu.
+Następnie animacja, wykres, zakładki oraz działania operatora działają lokalnie
+w przeglądarce. Dzięki temu ekran nie jest cyklicznie przeładowywany przez
+Streamlit i kontrolki nie są blokowane podczas symulacji.
+
 ## Uruchomienie
 
 Najpierw należy utworzyć końcowy model:
@@ -63,7 +68,8 @@ Zakładka **Rejestr incydentów** przedstawia jeden wiersz dla całego okresu
 utrzymywania się danego zagrożenia. Incydenty można filtrować według typu oraz
 statusu. Operator może potwierdzić wykrycie, dodać notatkę i zamknąć zakończony
 incydent. Statusy i notatki są przechowywane wyłącznie w bieżącej sesji
-Streamlit.
+przeglądarki i są czyszczone po odświeżeniu strony lub rozpoczęciu scenariusza
+od początku.
 
 Panel szczegółów pokazuje dominujący protokół, usługę i flagę oraz statystyki
 wybranych cech KDD99, między innymi bajty źródła i celu, liczbę połączeń oraz
@@ -75,6 +81,32 @@ i macierz pomyłek. Oddzielenie tej zakładki jest celowe: etykiety rzeczywiste
 są znane w eksperymencie, ale nie byłyby dostępne w prawdziwym monitoringu.
 
 Model nie otrzymuje rzeczywistych etykiet jako cech wejściowych.
+
+## Dlaczego scenariusz zawiera 4 900 rekordów
+
+Liczba 4 900 dotyczy wyłącznie demonstracji w aplikacji, a nie końcowej oceny
+modelu. Scenariusz składa się z 98 partii po 50 rekordów, dlatego przy domyślnym
+tempie trwa 98 sekund. Zawiera:
+
+- 2 400 rekordów ruchu `Normal` rozdzielonych między fazy zagrożeń,
+- 500 rekordów `Probe`,
+- 1 200 rekordów `DoS`,
+- 600 rekordów `R2L`,
+- 200 rekordów `U2R`.
+
+Rekordy są losowane w sposób powtarzalny z oczyszczonego zbioru `corrected`
+i układane w fazy. Taki scenariusz ma trzy praktyczne zalety: trwa krócej niż
+dwie minuty, zawsze pokazuje również rzadkie klasy `R2L` i `U2R` oraz pozwala
+porównywać kolejne uruchomienia na tej samej sekwencji zdarzeń. Odtworzenie
+całego surowego zbioru, który ma około 311 tysięcy rekordów, przy 50 rekordach
+na sekundę trwałoby około 104 minut i przez znaczną część czasu pokazywałoby
+powtarzalny ruch.
+
+Pełny oczyszczony zbiór testowy nie jest pomijany. Polecenie
+`python -m ids_kdd99.final_cli` wykorzystuje go do niezależnej końcowej oceny
+modelu. Zakładka **Ocena modelu** w dashboardzie opisuje natomiast wynik na
+4 900 rekordach scenariusza, aby pozostał zgodny z tym, co użytkownik właśnie
+obserwuje.
 
 ## Ograniczenia
 
