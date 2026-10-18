@@ -1,8 +1,9 @@
-# Aplikacja demonstracyjna SOC
+# Aplikacja demonstracyjna IDS
 
 Dashboard Streamlit odtwarza kolejne rekordy niezależnego zbioru `corrected`
 jako symulowany strumień ruchu. Aplikacja korzysta z wcześniej wytrenowanego
-pipeline’u Random Forest, grupuje alarmy w incydenty i nie wykonuje treningu.
+pipeline’u Random Forest, wykrywa spójne epizody zagrożeń i nie wykonuje
+treningu.
 
 ## Uruchomienie
 
@@ -28,28 +29,34 @@ Domyślne lokalizacje:
 
 ## Obsługa
 
-Po otwarciu aplikacji strumień uruchamia się automatycznie. Dane testowe są
-tasowane w powtarzalny sposób z `random_state=42`, aby kolejne fragmenty
-zawierały reprezentatywną mieszankę klas. Aplikacja przetwarza 100 rekordów
-co 0,5 sekundy, czyli symuluje około 200 zdarzeń na sekundę.
+Po otwarciu aplikacji monitoring uruchamia się automatycznie. Rekordy testowe
+są układane w powtarzalny scenariusz zawierający okresy normalnego ruchu oraz
+oddzielne fazy `Probe`, `DoS`, `R2L` i `U2R`. Każda predykcja nadal powstaje na
+podstawie rzeczywistego rekordu zbioru `corrected`; etykieta służy jedynie do
+przygotowania kolejności demonstracji i nie jest przekazywana modelowi.
+
+Aplikacja przetwarza 25 rekordów co 0,5 sekundy, czyli symuluje 50 zdarzeń na
+sekundę. Epizod rozpoczyna się, gdy co najmniej 25% predykcji w partii stanowią
+alarmy. Kończy się po dwóch kolejnych partiach poniżej progu.
 
 Użytkownik nie wybiera liczby rekordów. Może:
 
 - wstrzymać i wznowić strumień,
-- wyczyścić i rozpocząć symulację od początku,
-- otworzyć szczegóły incydentu,
-- zmienić status na `Nowy`, `Potwierdzony`, `W analizie` lub `Zamknięty`.
+- rozpocząć scenariusz od początku,
+- obserwować aktualny stan i historię zakończonych epizodów.
 
-Zakładka **Centrum incydentów** pokazuje:
+Zakładka **Monitoring** pokazuje:
 
-- trwałą kolejkę incydentów zapisaną w `artifacts/application/incidents.sqlite3`,
-- poziom ważności i etap obsługi,
-- liczbę zagregowanych alarmów,
-- protokół, usługę oraz czas pierwszego i ostatniego wykrycia,
-- zalecane działanie i zdarzenia stanowiące dowody.
+- bieżący stan sieci,
+- dominującą klasę zagrożenia,
+- udział alarmów w ostatniej partii,
+- czas trwania i średnią pewność aktywnego epizodu,
+- zalecane działanie,
+- wykres przebiegu ostatnich predykcji.
 
-Alarmy są grupowane według przewidzianej klasy, protokołu i usługi. Zamknięty
-incydent nie jest ponownie otwierany — kolejny pasujący alarm tworzy nowy.
+Zakładka **Historia wykryć** przedstawia jeden wiersz dla całego okresu
+utrzymywania się danego zagrożenia. Nie pokazuje każdego rekordu jako osobnego
+incydentu.
 
 Zakładka **Ocena modelu** zawiera accuracy, liczniki błędów, rozkład klas
 i macierz pomyłek. Oddzielenie tej zakładki jest celowe: etykiety rzeczywiste
@@ -62,5 +69,6 @@ Model nie otrzymuje rzeczywistych etykiet jako cech wejściowych.
 Aplikacja nie przechwytuje prawdziwych pakietów sieciowych i nie jest gotowym
 produkcyjnym systemem bezpieczeństwa. KDD99 nie zawiera adresów IP ani
 rzeczywistych znaczników czasu, dlatego aplikacja nie może wskazać lub
-zablokować źródła ataku. Symuluje proces wykrycia, agregacji i obsługi
-incydentu oraz pozwala osobno ocenić błędy modelu.
+zablokować źródła ataku. Czas przedstawiony na ekranie jest czasem symulacji,
+a nie znacznikiem czasu z danych. Aplikacja demonstruje proces wykrycia
+i zakończenia epizodu oraz pozwala osobno ocenić błędy modelu.

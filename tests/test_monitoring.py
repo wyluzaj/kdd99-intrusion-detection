@@ -1,0 +1,98 @@
+"""Testy scenariusza monitoringu i epizodów zagrożeń."""
+
+import pandas as pd
+import pytest
+
+from ids_kdd99.monitoring import (
+    ThreatEpisode,
+    ThreatSignal,
+    advance_episode,
+    analyze_batch,
+    build_monitoring_scenario,
+)
+
+
+def test_builds_ordered_scenario_from_selected_classes() -> None:
+    """Scenariusz powinien zachować kolejność i rozmiar faz."""
+    dataset = pd.DataFrame(
+        {
+            "attack_class": ["Normal", "Normal", "DoS"],
+            "value": [1, 2, 3],
+        }
+    )
+    phases = (("Spokój", "Normal", 2), ("Atak", "DoS", 2))
+
+    scenario = build_monitoring_scenario(dataset, phases, random_state=1)
+
+    assert list(scenario["attack_class"]) == ["Normal", "Normal", "DoS", "DoS"]
+    assert list(scenario.columns) == list(dataset.columns)
+
+
+def test_recognizes_dominant_attack_above_threshold() -> None:
+    """Partia z dużym udziałem alarmów powinna zwrócić sygnał ataku."""
+    events = pd.DataFrame(
+        {
+            "predicted_class": ["Normal", "DoS", "DoS", "Probe"],
+            "confidence": [0.9, 0.8, 1.0, 0.7],
+        }
+    )
+
+    signal = analyze_batch(events, minimum_attack_share=0.5)
+
+    assert signal.attack_class == "DoS"
+    assert signal.attack_share == 0.75
+    assert signal.event_count == 2
+    assert signal.confidence == pytest.approx(0.9)
+
+
+def test_treats_sparse_alerts_as_normal_state() -> None:
+    """Pojedynczy alarm poniżej progu nie powinien rozpoczynać epizodu."""
+    events = pd.DataFrame(
+        {
+            "predicted_class": ["Normal", "Normal", "Normal", "Probe"],
+            "confidence": [0.9, 0.9, 0.9, 0.6],
+        }
+    )
+
+    signal = analyze_batch(events, minimum_attack_share=0.5)
+
+    assert signal.attack_class is None
+    assert signal.attack_share == 0.25
+
+
+def test_opens_updates_and_closes_episode_after_two_normal_batches() -> None:
+    """Epizod powinien przetrwać krótką przerwę i trafić do historii."""
+    attack = ThreatSignal("DoS", 0.8, 8, 0.9)
+    normal = ThreatSignal(None, 0.0, 0, None)
+
+    active, history = advance_episode(None, [], attack, 1, 10)
+    active, history = advance_episode(active, history, attack, 11, 20)
+    active, history = advance_episode(active, history, normal, 21, 30)
+
+    assert active is not None
+    assert active.event_count == 16
+    assert active.mean_confidence == pytest.approx(0.9)
+    assert not history
+
+    active, history = advance_episode(active, history, normal, 31, 40)
+
+    assert active is None
+    assert len(history) == 1
+    assert history[0].end_record == 20
+
+
+def test_switching_attack_class_closes_previous_episode() -> None:
+    """Zmiana dominującego ataku powinna rozpocząć nowy epizod."""
+    active = ThreatEpisode("Probe", 1, 10, 7, 6.3, 7)
+
+    current, history = advance_episode(
+        active,
+        [],
+        ThreatSignal("R2L", 0.6, 6, 0.8),
+        11,
+        20,
+    )
+
+    assert history == [active]
+    assert current is not None
+    assert current.attack_class == "R2L"
