@@ -14,6 +14,14 @@ EVENT_COLUMNS = (
     "protocol_type",
     "service",
     "flag",
+    "duration",
+    "src_bytes",
+    "dst_bytes",
+    "count",
+    "srv_count",
+    "serror_rate",
+    "rerror_rate",
+    "num_failed_logins",
     "attack_type",
     "actual_class",
     "predicted_class",
@@ -65,6 +73,14 @@ def predict_stream_batch(
             "protocol_type": batch["protocol_type"].to_numpy(),
             "service": batch["service"].to_numpy(),
             "flag": batch["flag"].to_numpy(),
+            "duration": _event_values(batch, "duration"),
+            "src_bytes": _event_values(batch, "src_bytes"),
+            "dst_bytes": _event_values(batch, "dst_bytes"),
+            "count": _event_values(batch, "count"),
+            "srv_count": _event_values(batch, "srv_count"),
+            "serror_rate": _event_values(batch, "serror_rate"),
+            "rerror_rate": _event_values(batch, "rerror_rate"),
+            "num_failed_logins": _event_values(batch, "num_failed_logins"),
             "attack_type": batch[TARGET_COLUMN].to_numpy(),
             "actual_class": actual_classes.to_numpy(),
             "predicted_class": predicted_classes,
@@ -72,6 +88,13 @@ def predict_stream_batch(
             "correct": predicted_classes == actual_classes.to_numpy(),
         }
     )
+
+
+def _event_values(batch: pd.DataFrame, column: str) -> np.ndarray:
+    """Pobierz cechę kontekstową albo zwróć brakujące wartości."""
+    if column in batch:
+        return batch[column].to_numpy()
+    return np.full(len(batch), np.nan)
 
 
 def summarize_stream(events: pd.DataFrame) -> StreamSummary:

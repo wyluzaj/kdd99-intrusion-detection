@@ -10,6 +10,7 @@ from ids_kdd99.monitoring import (
     analyze_batch,
     build_monitoring_scenario,
     build_threat_timeline,
+    summarize_episode_evidence,
 )
 
 
@@ -74,9 +75,38 @@ def test_builds_percentage_timeline_with_alarm_threshold() -> None:
 
     assert list(timeline.index) == [0.5, 1.0]
     assert timeline.index.name == "Czas symulacji [s]"
-    assert list(timeline["Ruch podejrzany (%)"]) == [50.0, 100.0]
-    assert list(timeline["Ruch normalny (%)"]) == [50.0, 0.0]
+    assert list(timeline["Natężenie alarmów (%)"]) == [50.0, 100.0]
     assert list(timeline["Próg alarmowy (%)"]) == [25.0, 25.0]
+
+
+def test_summarizes_evidence_for_selected_episode() -> None:
+    """Szczegóły powinny agregować tylko alarmy należące do epizodu."""
+    events = pd.DataFrame(
+        {
+            "sequence_number": [1, 2, 3, 4],
+            "predicted_class": ["Normal", "Probe", "Probe", "DoS"],
+            "protocol_type": ["tcp", "tcp", "tcp", "udp"],
+            "service": ["http", "private", "private", "domain_u"],
+            "flag": ["SF", "S0", "S0", "REJ"],
+            "duration": [0, 2, 4, 0],
+            "src_bytes": [10, 100, 300, 0],
+            "dst_bytes": [20, 50, 150, 0],
+            "count": [1, 10, 20, 5],
+            "serror_rate": [0.0, 0.6, 0.8, 0.1],
+        }
+    )
+    episode = ThreatEpisode("Probe", 1, 3, 2, 1.8, 2)
+
+    evidence = summarize_episode_evidence(events, episode)
+
+    assert evidence.suspicious_records == 2
+    assert evidence.protocol == "tcp"
+    assert evidence.service == "private"
+    assert evidence.flag == "S0"
+    assert evidence.median_duration == 3.0
+    assert evidence.median_source_bytes == 200.0
+    assert evidence.mean_connection_count == 15.0
+    assert evidence.mean_syn_error_rate == pytest.approx(0.7)
 
 
 def test_opens_updates_and_closes_episode_after_two_normal_batches() -> None:

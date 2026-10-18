@@ -49,6 +49,21 @@ class ThreatEpisode:
         return self.confidence_sum / self.confidence_count
 
 
+@dataclass(frozen=True)
+class EpisodeEvidence:
+    """Zagregowane cechy rekordów tworzących jeden epizod."""
+
+    suspicious_records: int
+    protocol: str
+    service: str
+    flag: str
+    median_duration: float | None
+    median_source_bytes: float | None
+    median_destination_bytes: float | None
+    mean_connection_count: float | None
+    mean_syn_error_rate: float | None
+
+
 def build_monitoring_scenario(
     dataset: pd.DataFrame,
     phases: tuple[tuple[str, str, int], ...] = SCENARIO_PHASES,
@@ -104,7 +119,7 @@ def build_threat_timeline(
     threshold: float,
     window: int = 500,
 ) -> pd.DataFrame:
-    """Zbuduj procentowy przebieg ruchu normalnego i podejrzanego."""
+    """Zbuduj przebieg natężenia alarmów i stałego progu alarmowego."""
     if batch_size <= 0 or interval_seconds <= 0:
         raise ValueError("Rozmiar partii i interwał muszą być dodatnie.")
     if not 0 < threshold <= 1:
@@ -118,14 +133,66 @@ def build_threat_timeline(
     suspicious_share = recent.groupby("batch")["is_suspicious"].mean() * 100
     timeline = pd.DataFrame(
         {
-            "Ruch normalny (%)": 100 - suspicious_share,
-            "Ruch podejrzany (%)": suspicious_share,
+            "Natężenie alarmów (%)": suspicious_share,
             "Próg alarmowy (%)": threshold * 100,
         }
     )
     timeline.index = (timeline.index + 1) * interval_seconds
     timeline.index.name = "Czas symulacji [s]"
     return timeline
+
+
+def summarize_episode_evidence(
+    events: pd.DataFrame,
+    episode: ThreatEpisode,
+) -> EpisodeEvidence:
+    """Podsumuj cechy alarmów należących do wskazanego epizodu."""
+    required = {"sequence_number", "predicted_class"}
+    missing = sorted(required - set(events.columns))
+    if missing:
+        columns = ", ".join(missing)
+        raise ValueError(f"Brak kolumn wymaganych do analizy epizodu: {columns}.")
+
+    selected = events.loc[
+        events["sequence_number"].between(episode.start_record, episode.end_record)
+        & (events["predicted_class"] == episode.attack_class)
+    ]
+    return EpisodeEvidence(
+        suspicious_records=len(selected),
+        protocol=_mode(selected, "protocol_type"),
+        service=_mode(selected, "service"),
+        flag=_mode(selected, "flag"),
+        median_duration=_numeric_summary(selected, "duration", "median"),
+        median_source_bytes=_numeric_summary(selected, "src_bytes", "median"),
+        median_destination_bytes=_numeric_summary(selected, "dst_bytes", "median"),
+        mean_connection_count=_numeric_summary(selected, "count", "mean"),
+        mean_syn_error_rate=_numeric_summary(selected, "serror_rate", "mean"),
+    )
+
+
+def _mode(frame: pd.DataFrame, column: str) -> str:
+    """Zwróć najczęstszą wartość tekstową albo oznaczenie braku danych."""
+    if column not in frame or frame[column].dropna().empty:
+        return "brak danych"
+    return str(frame[column].mode().iloc[0])
+
+
+def _numeric_summary(
+    frame: pd.DataFrame,
+    column: str,
+    statistic: str,
+) -> float | None:
+    """Oblicz wskazaną statystykę liczbową z bezpieczną obsługą braków."""
+    if column not in frame:
+        return None
+    values = pd.to_numeric(frame[column], errors="coerce").dropna()
+    if values.empty:
+        return None
+    if statistic == "median":
+        return float(values.median())
+    if statistic == "mean":
+        return float(values.mean())
+    raise ValueError(f"Nieobsługiwana statystyka: {statistic}.")
 
 
 def advance_episode(
