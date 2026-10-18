@@ -17,6 +17,7 @@ EVENT_COLUMNS = (
     "attack_type",
     "actual_class",
     "predicted_class",
+    "confidence",
     "correct",
 )
 
@@ -53,6 +54,10 @@ def predict_stream_batch(
     batch = dataset.iloc[start:stop]
     features, actual_classes = split_features_and_target(batch)
     predicted_classes = pipeline.predict(features)
+    confidence = np.full(len(batch), np.nan)
+    if hasattr(pipeline, "predict_proba"):
+        probabilities = pipeline.predict_proba(features)
+        confidence = np.max(probabilities, axis=1)
 
     return pd.DataFrame(
         {
@@ -63,6 +68,7 @@ def predict_stream_batch(
             "attack_type": batch[TARGET_COLUMN].to_numpy(),
             "actual_class": actual_classes.to_numpy(),
             "predicted_class": predicted_classes,
+            "confidence": confidence,
             "correct": predicted_classes == actual_classes.to_numpy(),
         }
     )

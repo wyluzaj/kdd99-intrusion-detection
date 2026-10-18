@@ -1,8 +1,8 @@
-# Aplikacja demonstracyjna
+# Aplikacja demonstracyjna SOC
 
 Dashboard Streamlit odtwarza kolejne rekordy niezależnego zbioru `corrected`
 jako symulowany strumień ruchu. Aplikacja korzysta z wcześniej wytrenowanego
-pipeline’u Random Forest i nie wykonuje treningu.
+pipeline’u Random Forest, grupuje alarmy w incydenty i nie wykonuje treningu.
 
 ## Uruchomienie
 
@@ -33,28 +33,34 @@ tasowane w powtarzalny sposób z `random_state=42`, aby kolejne fragmenty
 zawierały reprezentatywną mieszankę klas. Aplikacja przetwarza 100 rekordów
 co 0,5 sekundy, czyli symuluje około 200 zdarzeń na sekundę.
 
-Użytkownik nie wybiera liczby rekordów. Może jedynie:
+Użytkownik nie wybiera liczby rekordów. Może:
 
 - wstrzymać i wznowić strumień,
-- rozpocząć symulację od początku.
+- wyczyścić i rozpocząć symulację od początku,
+- otworzyć szczegóły incydentu,
+- zmienić status na `Nowy`, `Potwierdzony`, `W analizie` lub `Zamknięty`.
 
-Dashboard pokazuje:
+Zakładka **Centrum incydentów** pokazuje:
 
-- stan ostatniego rekordu,
-- liczbę przetworzonych rekordów,
-- bieżące accuracy,
-- liczbę alarmów, rzeczywistych, wykrytych i pominiętych ataków,
-- liczbę fałszywych alarmów,
-- rozkład przewidzianych klas,
-- macierz pomyłek,
-- ostatnie zdarzenia z rzeczywistą i przewidzianą klasą.
+- trwałą kolejkę incydentów zapisaną w `artifacts/application/incidents.sqlite3`,
+- poziom ważności i etap obsługi,
+- liczbę zagregowanych alarmów,
+- protokół, usługę oraz czas pierwszego i ostatniego wykrycia,
+- zalecane działanie i zdarzenia stanowiące dowody.
 
-Rzeczywiste etykiety są wyświetlane wyłącznie dlatego, że jest to aplikacja
-demonstracyjna oparta na oznaczonym zbiorze testowym. Model nie otrzymuje ich
-jako cech wejściowych.
+Alarmy są grupowane według przewidzianej klasy, protokołu i usługi. Zamknięty
+incydent nie jest ponownie otwierany — kolejny pasujący alarm tworzy nowy.
+
+Zakładka **Ocena modelu** zawiera accuracy, liczniki błędów, rozkład klas
+i macierz pomyłek. Oddzielenie tej zakładki jest celowe: etykiety rzeczywiste
+są znane w eksperymencie, ale nie byłyby dostępne w prawdziwym monitoringu.
+
+Model nie otrzymuje rzeczywistych etykiet jako cech wejściowych.
 
 ## Ograniczenia
 
 Aplikacja nie przechwytuje prawdziwych pakietów sieciowych i nie jest gotowym
-produkcyjnym systemem bezpieczeństwa. Symuluje strumień, aby czytelnie pokazać
-działanie modelu oraz jego błędy na danych zawierających nowe typy ataków.
+produkcyjnym systemem bezpieczeństwa. KDD99 nie zawiera adresów IP ani
+rzeczywistych znaczników czasu, dlatego aplikacja nie może wskazać lub
+zablokować źródła ataku. Symuluje proces wykrycia, agregacji i obsługi
+incydentu oraz pozwala osobno ocenić błędy modelu.
