@@ -14,7 +14,7 @@ services:
       - ./artifacts:/app/artifacts:ro
       - ./data:/app/data:ro
     ports:
-      - "${IDS_API_PORT:-8001}:8000"
+      - "127.0.0.1:${IDS_API_PORT:-8001}:8000"
     restart: unless-stopped
 
   frontend:
@@ -27,5 +27,5 @@ services:
       backend:
         condition: service_healthy
     ports:
-      - "${IDS_WEB_PORT:-8080}:8080"
+      - "127.0.0.1:${IDS_WEB_PORT:-8080}:8080"
     restart: unless-stopped

@@ -68,6 +68,10 @@ IDS_WEB_PORT=8090
 IDS_API_PORT=8002
 ```
 
+Porty są publikowane wyłącznie na lokalnym interfejsie `127.0.0.1`. Dzięki temu
+demonstracyjny interfejs i API nie są bez dodatkowej konfiguracji dostępne dla
+innych urządzeń w sieci.
+
 Plik `.env` jest lokalny i nie należy go dodawać do repozytorium. Port API
 domyślnie ustawiono na `8001`, aby nie kolidował z backendem uruchomionym
 bezpośrednio poleceniem `uvicorn` na porcie `8000`.

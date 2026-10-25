@@ -21,7 +21,8 @@ export interface DemoBatch {
   record_end: number;
   attack_share: number;
   attack_class: Exclude<AttackClass, "Normal"> | null;
-  event_count: number;
+  alarm_count: number;
+  dominant_class_count: number;
   confidence: number | null;
 }
 
@@ -66,7 +67,8 @@ export interface DemoPayload {
     false_alarms: number;
     class_counts: Record<string, number>;
     confusion: {
-      labels: string[];
+      row_labels: string[];
+      column_labels: string[];
       values: number[][];
     };
   };

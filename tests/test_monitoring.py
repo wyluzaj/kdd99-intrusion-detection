@@ -43,7 +43,8 @@ def test_recognizes_dominant_attack_above_threshold() -> None:
 
     assert signal.attack_class == "DoS"
     assert signal.attack_share == 0.75
-    assert signal.event_count == 2
+    assert signal.alarm_count == 3
+    assert signal.dominant_class_count == 2
     assert signal.confidence == pytest.approx(0.9)
 
 
@@ -60,6 +61,8 @@ def test_treats_sparse_alerts_as_normal_state() -> None:
 
     assert signal.attack_class is None
     assert signal.attack_share == 0.25
+    assert signal.alarm_count == 1
+    assert signal.dominant_class_count == 0
 
 
 def test_builds_percentage_timeline_with_alarm_threshold() -> None:
@@ -111,8 +114,8 @@ def test_summarizes_evidence_for_selected_episode() -> None:
 
 def test_opens_updates_and_closes_episode_after_two_normal_batches() -> None:
     """Epizod powinien przetrwać krótką przerwę i trafić do historii."""
-    attack = ThreatSignal("DoS", 0.8, 8, 0.9)
-    normal = ThreatSignal(None, 0.0, 0, None)
+    attack = ThreatSignal("DoS", 0.8, 8, 8, 0.9)
+    normal = ThreatSignal(None, 0.0, 0, 0, None)
 
     active, history = advance_episode(None, [], attack, 1, 10)
     active, history = advance_episode(active, history, attack, 11, 20)
@@ -137,7 +140,7 @@ def test_switching_attack_class_closes_previous_episode() -> None:
     current, history = advance_episode(
         active,
         [],
-        ThreatSignal("R2L", 0.6, 6, 0.8),
+        ThreatSignal("R2L", 0.6, 6, 6, 0.8),
         11,
         20,
     )

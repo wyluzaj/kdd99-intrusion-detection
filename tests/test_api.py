@@ -200,7 +200,8 @@ def test_serves_and_caches_demo_scenario(client: TestClient, monkeypatch) -> Non
                 "record_end": 50,
                 "attack_share": 0.0,
                 "attack_class": None,
-                "event_count": 0,
+                "alarm_count": 0,
+                "dominant_class_count": 0,
                 "confidence": None,
             }
         ],
@@ -211,7 +212,11 @@ def test_serves_and_caches_demo_scenario(client: TestClient, monkeypatch) -> Non
             "missed_attacks": 0,
             "false_alarms": 0,
             "class_counts": {"Normal": 50},
-            "confusion": {"labels": ["Normal"], "values": [[50]]},
+            "confusion": {
+                "row_labels": ["Normal"],
+                "column_labels": ["Normal"],
+                "values": [[50]],
+            },
         },
     }
     prepare = Mock(return_value=payload)

@@ -102,7 +102,8 @@ def prepare_dashboard_payload(
                 "record_end": start + len(batch),
                 "attack_share": round(signal.attack_share * 100, 2),
                 "attack_class": signal.attack_class,
-                "event_count": signal.event_count,
+                "alarm_count": signal.alarm_count,
+                "dominant_class_count": signal.dominant_class_count,
                 "confidence": signal.confidence,
             }
         )
@@ -136,7 +137,8 @@ def prepare_dashboard_payload(
                 str(label): int(value) for label, value in class_counts.items()
             },
             "confusion": {
-                "labels": [str(label) for label in confusion.index],
+                "row_labels": [str(label) for label in confusion.index],
+                "column_labels": [str(label) for label in confusion.columns],
                 "values": confusion.astype(int).values.tolist(),
             },
         },

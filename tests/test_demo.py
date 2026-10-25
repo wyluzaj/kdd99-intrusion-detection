@@ -51,5 +51,12 @@ def test_prepares_framework_independent_demo_payload(monkeypatch) -> None:
     assert len(payload["batches"]) == 2
     assert payload["batches"][0]["attack_class"] is None
     assert payload["batches"][1]["attack_class"] == "DoS"
+    assert payload["batches"][1]["alarm_count"] == 50
+    assert payload["batches"][1]["dominant_class_count"] == 50
     assert payload["incidents"][0]["attack_class"] == "DoS"
     assert payload["evaluation"]["accuracy"] == 1.0
+    assert payload["evaluation"]["confusion"]["row_labels"] == ["DoS", "Normal"]
+    assert payload["evaluation"]["confusion"]["column_labels"] == [
+        "DoS",
+        "Normal",
+    ]
