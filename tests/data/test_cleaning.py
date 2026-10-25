@@ -86,9 +86,22 @@ def test_rejects_plan_with_unknown_feature() -> None:
 
 
 def test_counts_unique_records_shared_between_datasets() -> None:
-    """Kontrola powinna wykrywać wspólne rekordy bez liczenia duplikatów."""
+    """Kontrola powinna wykrywać wspólne cechy bez liczenia duplikatów."""
     shared = _make_record(1, "normal", "Normal")
     first = pd.DataFrame([shared, shared, _make_record(2, "neptune", "DoS")])
     second = pd.DataFrame([shared, _make_record(3, "satan", "Probe")])
 
     assert count_shared_records(first, second) == 1
+
+
+def test_removes_shared_features_even_when_labels_differ() -> None:
+    """Ta sama obserwacja nie może pozostać w teście pod inną etykietą."""
+    training = pd.DataFrame([_make_record(7, "normal", "Normal")])
+    evaluation = pd.DataFrame([_make_record(7, "neptune", "DoS")])
+    plan = CleaningPlan(constant_feature_columns=())
+
+    cleaned, report = apply_cleaning_plan(evaluation, plan, training)
+
+    assert cleaned.empty
+    assert report.shared_rows_removed == 1
+    assert count_shared_records(training, evaluation) == 1

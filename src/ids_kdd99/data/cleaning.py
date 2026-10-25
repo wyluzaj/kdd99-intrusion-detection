@@ -106,12 +106,16 @@ def apply_cleaning_plan(
 
 
 def count_shared_records(first: pd.DataFrame, second: pd.DataFrame) -> int:
-    """Policz unikalne surowe rekordy występujące w obu zbiorach."""
+    """Policz unikalne wektory cech występujące w obu zbiorach."""
     _validate_dataset(first)
     _validate_dataset(second)
-    first_unique = first.loc[:, RAW_COLUMNS].drop_duplicates()
-    second_unique = second.loc[:, RAW_COLUMNS].drop_duplicates()
-    shared = first_unique.merge(second_unique, how="inner", on=list(RAW_COLUMNS))
+    first_unique = first.loc[:, FEATURE_COLUMNS].drop_duplicates()
+    second_unique = second.loc[:, FEATURE_COLUMNS].drop_duplicates()
+    shared = first_unique.merge(
+        second_unique,
+        how="inner",
+        on=list(FEATURE_COLUMNS),
+    )
     return len(shared)
 
 
@@ -141,9 +145,9 @@ def _remove_shared_records(
 ) -> pd.DataFrame:
     """Usuń rekordy obecne także w zbiorze referencyjnym."""
     reference_index = pd.MultiIndex.from_frame(
-        reference_dataset.loc[:, RAW_COLUMNS].drop_duplicates()
+        reference_dataset.loc[:, FEATURE_COLUMNS].drop_duplicates()
     )
-    dataset_index = pd.MultiIndex.from_frame(dataset.loc[:, RAW_COLUMNS])
+    dataset_index = pd.MultiIndex.from_frame(dataset.loc[:, FEATURE_COLUMNS])
     unique_to_dataset = ~dataset_index.isin(reference_index)
     return dataset.loc[unique_to_dataset].reset_index(drop=True)
 

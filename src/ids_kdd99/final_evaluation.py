@@ -18,6 +18,7 @@ from sklearn.metrics import (
 )
 
 from ids_kdd99.evaluation import CLASS_LABELS
+from ids_kdd99.reproducibility import write_experiment_manifest
 
 
 @dataclass(frozen=True)
@@ -128,6 +129,9 @@ def save_final_artifacts(
     evaluation: FinalEvaluation,
     fitted_pipeline: BaseEstimator,
     output_directory: str | Path,
+    *,
+    experiment_metadata: dict[str, object] | None = None,
+    report_directory: str | Path | None = None,
 ) -> None:
     """Zapisz model i tabele wynikowe poza repozytorium Git."""
     destination = Path(output_directory)
@@ -136,3 +140,31 @@ def save_final_artifacts(
     evaluation.per_class.to_csv(destination / "per_class.csv", index=False)
     evaluation.confusion_matrix.to_csv(destination / "confusion_matrix.csv")
     joblib.dump(fitted_pipeline, destination / "random_forest.joblib")
+    output_files = (
+        "summary.csv",
+        "per_class.csv",
+        "confusion_matrix.csv",
+        "random_forest.joblib",
+    )
+    if experiment_metadata is not None:
+        write_experiment_manifest(
+            destination,
+            experiment_metadata,
+            output_files=output_files,
+        )
+    if report_directory is not None:
+        report_destination = Path(report_directory)
+        report_destination.mkdir(parents=True, exist_ok=True)
+        evaluation.summary.to_csv(report_destination / "summary.csv", index=False)
+        evaluation.per_class.to_csv(report_destination / "per_class.csv", index=False)
+        evaluation.confusion_matrix.to_csv(report_destination / "confusion_matrix.csv")
+        if experiment_metadata is not None:
+            write_experiment_manifest(
+                report_destination,
+                experiment_metadata,
+                output_files=(
+                    "summary.csv",
+                    "per_class.csv",
+                    "confusion_matrix.csv",
+                ),
+            )

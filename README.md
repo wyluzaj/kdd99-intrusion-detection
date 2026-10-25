@@ -98,6 +98,9 @@ Wyniki końcowego treningu Random Forest i testu na niezależnym zbiorze
 Instrukcja uruchomienia dashboardu znajduje się w
 [`docs/application.md`](docs/application.md).
 
+Dokładne środowisko, manifesty i sposób odtworzenia końcowych eksperymentów
+opisano w [`docs/reproducibility.md`](docs/reproducibility.md).
+
 ## Konwencja pracy z Git
 
 Każda funkcjonalność powstaje na osobnej gałęzi. Stosowane prefiksy:

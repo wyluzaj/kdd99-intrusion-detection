@@ -42,6 +42,11 @@ corrected*
 *.csv
 *.parquet
 
+# Niewielkie, odtwarzalne wyniki przeznaczone do udokumentowania badania
+!/reports/experiments/
+!/reports/experiments/**/*.csv
+!/reports/experiments/**/*.json
+
 # Sekrety i lokalna konfiguracja
 .env
 .env.*
