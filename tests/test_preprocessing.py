@@ -4,10 +4,11 @@ import pandas as pd
 import pytest
 from scipy import sparse
 
-from ids_kdd99.data import ATTACK_CLASS_COLUMN, TARGET_COLUMN
+from ids_kdd99.data import ATTACK_CLASS_COLUMN, FEATURE_COLUMNS, TARGET_COLUMN
 from ids_kdd99.preprocessing import (
     PreprocessingError,
     build_preprocessor,
+    prepare_inference_features,
     split_features_and_target,
 )
 
@@ -94,3 +95,44 @@ def test_rejects_unknown_dataset_column() -> None:
 
     with pytest.raises(PreprocessingError, match="unexpected"):
         split_features_and_target(dataset)
+
+
+def test_prepares_unlabelled_features_in_model_order() -> None:
+    """Predykcja powinna działać bez etykiet i zachowywać kolejność modelu."""
+    record = {
+        column: "tcp" if column == "protocol_type" else 0 for column in FEATURE_COLUMNS
+    }
+    record["service"] = "http"
+    record["flag"] = "SF"
+    expected = ("service", "duration", "protocol_type", "flag")
+
+    features = prepare_inference_features(pd.DataFrame([record]), expected)
+
+    assert tuple(features.columns) == expected
+    assert features.iloc[0].to_dict() == {
+        "service": "http",
+        "duration": 0,
+        "protocol_type": "tcp",
+        "flag": "SF",
+    }
+
+
+def test_rejects_label_in_inference_input() -> None:
+    """Warstwa predykcji nie może przyjmować prawidłowej klasy rekordu."""
+    dataset = _make_dataset().drop(columns=[ATTACK_CLASS_COLUMN])
+
+    with pytest.raises(PreprocessingError, match="attack_type"):
+        prepare_inference_features(
+            dataset,
+            ("duration", "protocol_type", "service", "flag"),
+        )
+
+
+def test_rejects_non_finite_inference_value() -> None:
+    """Nieskończona wartość liczbowa nie może trafić do modelu."""
+    dataset = _make_dataset().drop(columns=[TARGET_COLUMN, ATTACK_CLASS_COLUMN])
+    dataset["duration"] = dataset["duration"].astype(float)
+    dataset.loc[0, "duration"] = float("inf")
+
+    with pytest.raises(PreprocessingError, match="skończone"):
+        prepare_inference_features(dataset, tuple(dataset.columns))

@@ -30,7 +30,9 @@ Domyślne lokalizacje:
 - dane bazowe: `data/raw/kddcup.data_10_percent_corrected`,
 - dane strumienia: `data/raw/corrected`.
 
-Ścieżki można zmienić w panelu bocznym.
+Ścieżki danych można zmienić w panelu bocznym. Ścieżka modelu jest stałą
+konfiguracyjną aplikacji i nie może pochodzić od użytkownika, ponieważ format
+joblib nie służy do bezpiecznego wczytywania obcych plików.
 
 ## Obsługa
 

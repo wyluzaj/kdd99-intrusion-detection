@@ -3,11 +3,11 @@
 from pathlib import Path
 from typing import Any
 
-import joblib
 import pandas as pd
 import streamlit as st
 
 from ids_kdd99.data import apply_cleaning_plan, fit_cleaning_plan, load_kdd_dataset
+from ids_kdd99.inference import load_trusted_model
 from ids_kdd99.monitoring import (
     SCENARIO_PHASES,
     ThreatEpisode,
@@ -49,8 +49,8 @@ PRIORITIES = {
 
 @st.cache_resource
 def load_model(path: str):
-    """Wczytaj zapisany pipeline modelu tylko raz na proces aplikacji."""
-    return joblib.load(path)
+    """Wczytaj zwalidowany pipeline modelu tylko raz na proces aplikacji."""
+    return load_trusted_model(path)
 
 
 @st.cache_data
@@ -232,7 +232,9 @@ def main() -> None:
     with st.sidebar:
         st.header("Źródła demonstracji")
         with st.form("sources"):
-            model_path = st.text_input("Model", str(DEFAULT_MODEL_PATH))
+            model_path = str(DEFAULT_MODEL_PATH)
+            st.caption("Model skonfigurowany przez aplikację")
+            st.code(model_path)
             training_path = st.text_input(
                 "Dane treningowe",
                 str(DEFAULT_TRAINING_PATH),

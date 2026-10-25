@@ -2,6 +2,7 @@
 
 from collections.abc import Sequence
 
+import numpy as np
 import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
@@ -18,6 +19,79 @@ from ids_kdd99.data.schema import (
 
 class PreprocessingError(ValueError):
     """Błąd oznaczający niepoprawny schemat danych dla preprocessingu."""
+
+
+def prepare_inference_features(
+    dataset: pd.DataFrame,
+    expected_features: Sequence[str],
+) -> pd.DataFrame:
+    """Sprawdź rekordy bez etykiet i ułóż cechy w kolejności modelu.
+
+    Funkcja przyjmuje zarówno pełny rekord KDD z 41 cechami, jak i rekord po
+    usunięciu cech stałych. Minimalny wymagany zestaw wynika z artefaktu
+    modelu. Etykiety oraz kolumny spoza schematu KDD są odrzucane, aby warstwa
+    predykcji nie mogła przypadkowo korzystać z prawidłowej odpowiedzi.
+
+    Args:
+        dataset: Jeden rekord lub partia rekordów przeznaczonych do predykcji.
+        expected_features: Cechy zapisane w dopasowanym pipeline modelu.
+
+    Returns:
+        Kopię zwalidowanych cech w kolejności oczekiwanej przez model.
+
+    Raises:
+        PreprocessingError: Gdy dane nie pasują do schematu wejściowego.
+    """
+    expected = tuple(expected_features)
+    _validate_feature_columns(expected)
+    if dataset.empty:
+        raise PreprocessingError("Partia do predykcji nie może być pusta.")
+    if dataset.columns.has_duplicates:
+        raise PreprocessingError("Dane wejściowe zawierają powtórzone kolumny.")
+
+    unknown_columns = sorted(set(dataset.columns) - set(FEATURE_COLUMNS))
+    if unknown_columns:
+        columns = ", ".join(unknown_columns)
+        raise PreprocessingError(
+            f"Dane wejściowe zawierają nieznane kolumny: {columns}."
+        )
+
+    missing_columns = sorted(set(expected) - set(dataset.columns))
+    if missing_columns:
+        columns = ", ".join(missing_columns)
+        raise PreprocessingError(f"Brak cech wymaganych przez model: {columns}.")
+
+    features = dataset.loc[:, expected].copy()
+    if features.isna().any().any():
+        raise PreprocessingError("Dane wejściowe zawierają pustą wartość.")
+
+    for column in CATEGORICAL_FEATURES:
+        if column not in features:
+            continue
+        invalid = ~features[column].map(
+            lambda value: isinstance(value, str) and bool(value)
+        )
+        if invalid.any():
+            raise PreprocessingError(
+                f"Cecha kategoryczna {column} musi być niepustym tekstem."
+            )
+
+    numeric_columns = [
+        column for column in expected if column not in CATEGORICAL_FEATURES
+    ]
+    try:
+        features[numeric_columns] = features[numeric_columns].apply(
+            pd.to_numeric,
+            errors="raise",
+        )
+    except (TypeError, ValueError) as error:
+        raise PreprocessingError(
+            "Cechy liczbowe zawierają niepoprawną wartość."
+        ) from error
+    if not np.isfinite(features[numeric_columns].to_numpy(dtype=float)).all():
+        raise PreprocessingError("Cechy liczbowe muszą mieć skończone wartości.")
+
+    return features
 
 
 def split_features_and_target(

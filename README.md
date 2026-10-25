@@ -101,6 +101,10 @@ Instrukcja uruchomienia dashboardu znajduje się w
 Dokładne środowisko, manifesty i sposób odtworzenia końcowych eksperymentów
 opisano w [`docs/reproducibility.md`](docs/reproducibility.md).
 
+Kontrakt rekordów bez etykiet, predykcję pojedynczą i wsadową oraz metadane
+modelu opisano w
+[`docs/inference-service.md`](docs/inference-service.md).
+
 ## Konwencja pracy z Git
 
 Każda funkcjonalność powstaje na osobnej gałęzi. Stosowane prefiksy:
