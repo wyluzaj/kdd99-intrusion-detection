@@ -1,0 +1,103 @@
+"""Schematy HTTP dla API klasyfikującego rekordy KDD99."""
+
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, Field
+
+NonNegativeInt = Annotated[int, Field(ge=0)]
+BinaryInt = Annotated[int, Field(ge=0, le=1)]
+Rate = Annotated[float, Field(ge=0.0, le=1.0)]
+Category = Annotated[str, Field(min_length=1)]
+
+
+class KddRecord(BaseModel):
+    """Pełny nieetykietowany rekord 41 cech KDD Cup 1999."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    duration: NonNegativeInt
+    protocol_type: Category
+    service: Category
+    flag: Category
+    src_bytes: NonNegativeInt
+    dst_bytes: NonNegativeInt
+    land: BinaryInt
+    wrong_fragment: NonNegativeInt
+    urgent: NonNegativeInt
+    hot: NonNegativeInt
+    num_failed_logins: NonNegativeInt
+    logged_in: BinaryInt
+    num_compromised: NonNegativeInt
+    root_shell: BinaryInt
+    su_attempted: Annotated[int, Field(ge=0, le=2)]
+    num_root: NonNegativeInt
+    num_file_creations: NonNegativeInt
+    num_shells: NonNegativeInt
+    num_access_files: NonNegativeInt
+    num_outbound_cmds: NonNegativeInt
+    is_host_login: BinaryInt
+    is_guest_login: BinaryInt
+    count: NonNegativeInt
+    srv_count: NonNegativeInt
+    serror_rate: Rate
+    srv_serror_rate: Rate
+    rerror_rate: Rate
+    srv_rerror_rate: Rate
+    same_srv_rate: Rate
+    diff_srv_rate: Rate
+    srv_diff_host_rate: Rate
+    dst_host_count: NonNegativeInt
+    dst_host_srv_count: NonNegativeInt
+    dst_host_same_srv_rate: Rate
+    dst_host_diff_srv_rate: Rate
+    dst_host_same_src_port_rate: Rate
+    dst_host_srv_diff_host_rate: Rate
+    dst_host_serror_rate: Rate
+    dst_host_srv_serror_rate: Rate
+    dst_host_rerror_rate: Rate
+    dst_host_srv_rerror_rate: Rate
+
+
+class BatchPredictionRequest(BaseModel):
+    """Partia rekordów z limitem chroniącym proces API."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    records: Annotated[list[KddRecord], Field(min_length=1, max_length=1000)]
+
+
+class PredictionResponse(BaseModel):
+    """Odpowiedź klasyfikatora dla jednego rekordu."""
+
+    predicted_class: str
+    confidence: float
+    probabilities: dict[str, float]
+    model_version: str
+
+
+class BatchPredictionResponse(BaseModel):
+    """Odpowiedź klasyfikatora dla partii rekordów."""
+
+    count: int
+    predictions: list[PredictionResponse]
+    model_version: str
+
+
+class HealthResponse(BaseModel):
+    """Stan gotowości procesu API."""
+
+    status: str
+    model_version: str
+
+
+class ModelInfoResponse(BaseModel):
+    """Publiczne metadane aktywnego artefaktu modelu."""
+
+    model_type: str
+    model_version: str
+    artifact_sha256: str
+    sklearn_version: str
+    input_feature_count: int
+    model_feature_count: int
+    expected_features: list[str]
+    classes: list[str]

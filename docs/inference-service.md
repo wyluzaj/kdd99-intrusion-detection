@@ -18,9 +18,9 @@ i zostały usunięte podczas czyszczenia. Usługa:
 - odrzuca brakujące cechy, nieznane kolumny, etykiety, puste wartości,
   niepoprawne liczby i wartości nieskończone.
 
-API HTTP powstające w kolejnym etapie będzie wymagać od klienta pełnego
-rekordu 41-cechowego. Elastyczność warstwy wewnętrznej jest potrzebna również
-do obsługi oczyszczonego scenariusza demonstracyjnego.
+API HTTP wymaga od klienta pełnego rekordu 41-cechowego. Elastyczność warstwy
+wewnętrznej jest potrzebna również do obsługi oczyszczonego scenariusza
+demonstracyjnego.
 
 ## Predykcja
 
