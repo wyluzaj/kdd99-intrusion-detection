@@ -25,7 +25,8 @@ class ThreatSignal:
 
     attack_class: str | None
     attack_share: float
-    event_count: int
+    alarm_count: int
+    dominant_class_count: int
     confidence: float | None
 
 
@@ -92,12 +93,12 @@ def analyze_batch(
     if not 0 < minimum_attack_share <= 1:
         raise ValueError("Próg udziału ataków musi należeć do przedziału (0, 1].")
     if events.empty:
-        return ThreatSignal(None, 0.0, 0, None)
+        return ThreatSignal(None, 0.0, 0, 0, None)
 
     alarms = events.loc[events["predicted_class"] != "Normal"]
     attack_share = len(alarms) / len(events)
     if alarms.empty or attack_share < minimum_attack_share:
-        return ThreatSignal(None, attack_share, len(alarms), None)
+        return ThreatSignal(None, attack_share, len(alarms), 0, None)
 
     dominant_class = str(alarms["predicted_class"].value_counts().index[0])
     dominant = alarms.loc[alarms["predicted_class"] == dominant_class]
@@ -107,6 +108,7 @@ def analyze_batch(
     return ThreatSignal(
         dominant_class,
         attack_share,
+        len(alarms),
         len(dominant),
         confidence,
     )
@@ -218,16 +220,18 @@ def advance_episode(
         return None, updated_history
 
     confidence_sum = (
-        signal.confidence * signal.event_count if signal.confidence else 0.0
+        signal.confidence * signal.dominant_class_count if signal.confidence else 0.0
     )
-    confidence_count = signal.event_count if signal.confidence is not None else 0
+    confidence_count = (
+        signal.dominant_class_count if signal.confidence is not None else 0
+    )
     if active is None:
         return (
             ThreatEpisode(
                 attack_class=signal.attack_class,
                 start_record=batch_start,
                 end_record=batch_end,
-                event_count=signal.event_count,
+                event_count=signal.dominant_class_count,
                 confidence_sum=confidence_sum,
                 confidence_count=confidence_count,
             ),
@@ -241,7 +245,7 @@ def advance_episode(
                 attack_class=signal.attack_class,
                 start_record=batch_start,
                 end_record=batch_end,
-                event_count=signal.event_count,
+                event_count=signal.dominant_class_count,
                 confidence_sum=confidence_sum,
                 confidence_count=confidence_count,
             ),
@@ -252,7 +256,7 @@ def advance_episode(
         replace(
             active,
             end_record=batch_end,
-            event_count=active.event_count + signal.event_count,
+            event_count=active.event_count + signal.dominant_class_count,
             confidence_sum=active.confidence_sum + confidence_sum,
             confidence_count=active.confidence_count + confidence_count,
             normal_batches=0,

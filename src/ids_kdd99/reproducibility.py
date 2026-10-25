@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import platform
 import subprocess
 from datetime import UTC, datetime
@@ -98,6 +99,7 @@ def metadata_fingerprint(metadata: dict[str, object]) -> str:
         ensure_ascii=False,
         sort_keys=True,
         separators=(",", ":"),
+        allow_nan=False,
     ).encode("utf-8")
     return hashlib.sha256(serialized).hexdigest().upper()
 
@@ -127,7 +129,7 @@ def write_experiment_manifest(
     }
     manifest_path = destination / MANIFEST_FILENAME
     manifest_path.write_text(
-        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
+        json.dumps(manifest, ensure_ascii=False, indent=2, allow_nan=False) + "\n",
         encoding="utf-8",
     )
     return manifest_path
@@ -162,7 +164,13 @@ def validate_experiment_manifest(
 
 def _to_json_value(value: Any) -> Any:
     """Zamień konfigurację bibliotek na stabilne wartości JSON."""
-    if value is None or isinstance(value, str | int | float | bool):
+    if isinstance(value, float):
+        if math.isnan(value):
+            return "NaN"
+        if math.isinf(value):
+            return "Infinity" if value > 0 else "-Infinity"
+        return value
+    if value is None or isinstance(value, str | int | bool):
         return value
     if isinstance(value, Path):
         return value.as_posix()

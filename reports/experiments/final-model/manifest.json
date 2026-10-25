@@ -1,6 +1,6 @@
 {
   "created_at_utc": "2026-10-25T15:50:26.948716+00:00",
-  "fingerprint": "FCCB49422DBDB860CA44C856EE918FF851ECA6DF9DF2EF13E227DDC2CF225BAD",
+  "fingerprint": "B0FA4874E26AA8B8C3DB4BF1056619CE2039D73C36EC83A8686CC026B8D55E27",
   "metadata": {
     "schema_version": 1,
     "experiment": "final-model-evaluation",
@@ -101,7 +101,7 @@
         "preprocessing__categorical__missing_values__copy": true,
         "preprocessing__categorical__missing_values__fill_value": null,
         "preprocessing__categorical__missing_values__keep_empty_features": false,
-        "preprocessing__categorical__missing_values__missing_values": NaN,
+        "preprocessing__categorical__missing_values__missing_values": "NaN",
         "preprocessing__categorical__missing_values__strategy": "most_frequent",
         "preprocessing__categorical__one_hot_encoding": "OneHotEncoder(handle_unknown='ignore')",
         "preprocessing__categorical__one_hot_encoding__categories": "auto",
@@ -132,7 +132,7 @@
         "preprocessing__numeric__missing_values__copy": true,
         "preprocessing__numeric__missing_values__fill_value": null,
         "preprocessing__numeric__missing_values__keep_empty_features": false,
-        "preprocessing__numeric__missing_values__missing_values": NaN,
+        "preprocessing__numeric__missing_values__missing_values": "NaN",
         "preprocessing__numeric__missing_values__strategy": "median",
         "preprocessing__numeric__steps": [
           [

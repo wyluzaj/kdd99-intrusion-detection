@@ -110,7 +110,8 @@ class DemoBatch(BaseModel):
     record_end: int
     attack_share: float
     attack_class: str | None
-    event_count: int
+    alarm_count: int
+    dominant_class_count: int
     confidence: float | None
 
 
@@ -148,7 +149,8 @@ class DemoIncident(BaseModel):
 class ConfusionResponse(BaseModel):
     """Macierz pomyłek scenariusza wraz z kolejnością klas."""
 
-    labels: list[str]
+    row_labels: list[str]
+    column_labels: list[str]
     values: list[list[int]]
 
 

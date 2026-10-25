@@ -281,8 +281,9 @@
       el("eval-false").textContent=summary.false_alarms.toLocaleString("pl-PL");
       const max=Math.max(...Object.values(summary.class_counts));
       el("class-counts").innerHTML=Object.entries(summary.class_counts).map(([name,value])=>`<div style="margin:12px 0"><div style="display:flex;justify-content:space-between"><span>${name}</span><strong>${value}</strong></div><div class="progress"><span style="width:${100*value/max}%;background:#475467"></span></div></div>`).join("");
-      const labels=summary.confusion.labels, rows=labels.map((label,row)=>`<tr><th>${label}</th>${summary.confusion.values[row].map(value=>`<td>${value}</td>`).join('')}</tr>`).join('');
-      el("confusion").innerHTML=`<table><thead><tr><th>Rzeczywista ↓ / przewidziana →</th>${labels.map(label=>`<th>${label}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;
+      const rowLabels=summary.confusion.row_labels, columnLabels=summary.confusion.column_labels;
+      const rows=rowLabels.map((label,row)=>`<tr><th>${label}</th>${summary.confusion.values[row].map(value=>`<td>${value}</td>`).join('')}</tr>`).join('');
+      el("confusion").innerHTML=`<table><thead><tr><th>Rzeczywista ↓ / przewidziana →</th>${columnLabels.map(label=>`<th>${label}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;
     }
 
     el("toggle").onclick=()=>{running=!running;render();};

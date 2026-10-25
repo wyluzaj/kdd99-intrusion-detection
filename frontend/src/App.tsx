@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { loadDashboard } from "./api";
+import { buildIncidentSnapshot, isScenarioComplete } from "./dashboard";
 import type {
   DashboardData,
   DemoBatch,
@@ -122,12 +123,20 @@ function App() {
   }, [currentIndex, data, running]);
 
   const current = data?.demo.batches[currentIndex];
+  const completed = isScenarioComplete(
+    currentIndex,
+    data?.demo.batches.length ?? 0,
+  );
   const visibleIncidents = useMemo(() => {
     if (!data || !current) return [];
-    return data.demo.incidents.filter((item) => item.start_record <= current.record_end);
+    return data.demo.incidents
+      .filter((item) => item.start_record <= current.record_end)
+      .map((item) =>
+        buildIncidentSnapshot(item, data.demo.batches, current.record_end),
+      );
   }, [current, data]);
   const activeIncident = visibleIncidents.find(
-    (item) => current && item.start_record <= current.record_end && item.close_record >= current.record_end,
+    (item) => current && item.start_record <= current.record_end && item.close_record > current.record_end,
   );
   const progress = data && current ? (current.record_end / data.demo.total_records) * 100 : 0;
 
@@ -184,13 +193,13 @@ function App() {
         <header className="topbar">
           <div><p className="eyebrow">LABORATORYJNE CENTRUM OPERACYJNE</p><h1>{view === "monitoring" ? "Monitoring sieci" : view === "incidents" ? "Rejestr incydentów" : "Model i jakość detekcji"}</h1></div>
           <div className="controls">
-            <button className="button-secondary" onClick={() => setRunning((value) => !value)}>{running ? "Wstrzymaj" : "Wznów"}</button>
+            <button className="button-secondary" disabled={completed} onClick={() => setRunning((value) => !value)}>{completed ? "Zakończono" : running ? "Wstrzymaj" : "Wznów"}</button>
             <button className="button-primary" onClick={reset}>Uruchom od nowa</button>
           </div>
         </header>
 
         <div className="progress-track"><span style={{ width: `${progress}%` }} /></div>
-        <div className="run-caption"><span>Rekord {number.format(current.record_end)} z {number.format(data.demo.total_records)}</span><span>{running ? "Analiza trwa" : currentIndex === data.demo.batches.length - 1 ? "Scenariusz zakończony" : "Symulacja wstrzymana"} · {current.time_seconds} s</span></div>
+        <div className="run-caption"><span>Rekord {number.format(current.record_end)} z {number.format(data.demo.total_records)}</span><span>{completed ? "Scenariusz zakończony" : running ? "Analiza trwa" : "Symulacja wstrzymana"} · {current.time_seconds} s</span></div>
 
         {view === "monitoring" && (
           <>
@@ -213,7 +222,7 @@ function App() {
                 )}
                 <article className="panel evidence-panel">
                   <p className="eyebrow">BIEŻĄCA PARTIA</p>
-                  <dl><div><dt>Zakres</dt><dd>{number.format(Math.max(1, current.record_end - data.demo.batch_size + 1))}–{number.format(current.record_end)}</dd></div><div><dt>Alarmy</dt><dd>{current.event_count}</dd></div><div><dt>Klasa</dt><dd>{current.attack_class ?? "—"}</dd></div><div><dt>Czas</dt><dd>{current.time_seconds} s</dd></div></dl>
+                  <dl><div><dt>Zakres</dt><dd>{number.format(Math.max(1, current.record_end - data.demo.batch_size + 1))}–{number.format(current.record_end)}</dd></div><div><dt>Alarmy</dt><dd>{current.alarm_count}</dd></div><div><dt>Klasa</dt><dd>{current.attack_class ?? "—"}</dd></div><div><dt>Czas</dt><dd>{current.time_seconds} s</dd></div></dl>
                 </article>
               </div>
             </section>
@@ -250,20 +259,30 @@ function App() {
               <dl><div><dt>Wersja modelu</dt><dd>{data.model.model_version}</dd></div><div><dt>scikit-learn</dt><dd>{data.model.sklearn_version}</dd></div><div><dt>Wejście API</dt><dd>{data.model.input_feature_count} cech</dd></div><div><dt>Cechy modelu</dt><dd>{data.model.model_feature_count} cech</dd></div></dl>
               <div className="hash"><span>SHA-256</span><code>{data.model.artifact_sha256}</code></div>
             </section>
-            <section className="panel quality-card">
-              <p className="eyebrow">SCENARIUSZ DEMONSTRACYJNY</p><h2>Jakość klasyfikacji</h2>
-              <div className="quality-number">{(data.demo.evaluation.accuracy * 100).toFixed(2)}<span>%</span></div><p>accuracy na {number.format(data.demo.evaluation.processed)} rekordach scenariusza</p>
-              <div className="quality-errors"><span><b>{data.demo.evaluation.false_alarms}</b> fałszywe alarmy</span><span><b>{data.demo.evaluation.missed_attacks}</b> pominięte ataki</span></div>
-              <p className="panel-note">To wynik demonstracji. Oficjalne wyniki całego zbioru testowego są zapisane oddzielnie w raporcie eksperymentu.</p>
-            </section>
-            <section className="panel class-card">
-              <p className="eyebrow">ROZKŁAD PREDYKCJI</p><h2>Klasy ruchu</h2>
-              <div className="class-bars">{data.model.classes.map((label) => {
-                const value = data.demo.evaluation.class_counts[label] ?? 0;
-                const max = Math.max(...Object.values(data.demo.evaluation.class_counts));
-                return <div key={label}><span>{label}</span><div><i style={{ width: `${(value / max) * 100}%` }} /></div><b>{number.format(value)}</b></div>;
-              })}</div>
-            </section>
+            {completed ? (
+              <>
+                <section className="panel quality-card">
+                  <p className="eyebrow">SCENARIUSZ DEMONSTRACYJNY</p><h2>Jakość klasyfikacji</h2>
+                  <div className="quality-number">{(data.demo.evaluation.accuracy * 100).toFixed(2)}<span>%</span></div><p>accuracy na {number.format(data.demo.evaluation.processed)} rekordach scenariusza</p>
+                  <div className="quality-errors"><span><b>{data.demo.evaluation.false_alarms}</b> fałszywe alarmy</span><span><b>{data.demo.evaluation.missed_attacks}</b> pominięte ataki</span></div>
+                  <p className="panel-note">To wynik demonstracji. Oficjalne wyniki całego zbioru testowego są zapisane oddzielnie w raporcie eksperymentu.</p>
+                </section>
+                <section className="panel class-card">
+                  <p className="eyebrow">ROZKŁAD PREDYKCJI</p><h2>Klasy ruchu</h2>
+                  <div className="class-bars">{data.model.classes.map((label) => {
+                    const value = data.demo.evaluation.class_counts[label] ?? 0;
+                    const max = Math.max(...Object.values(data.demo.evaluation.class_counts));
+                    return <div key={label}><span>{label}</span><div><i style={{ width: `${(value / max) * 100}%` }} /></div><b>{number.format(value)}</b></div>;
+                  })}</div>
+                </section>
+              </>
+            ) : (
+              <section className="panel quality-card">
+                <p className="eyebrow">SCENARIUSZ DEMONSTRACYJNY</p><h2>Ocena po zakończeniu</h2>
+                <p>Wyniki jakości i rozkład predykcji pojawią się po przetworzeniu wszystkich rekordów.</p>
+                <p className="panel-note">Zapobiega to ujawnianiu rezultatu symulacji przed jej zakończeniem.</p>
+              </section>
+            )}
           </div>
         )}
       </main>

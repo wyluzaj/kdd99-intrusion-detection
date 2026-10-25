@@ -73,3 +73,25 @@ def test_rejects_modified_output_file(tmp_path: Path) -> None:
 
     with pytest.raises(ExperimentMismatchError, match="result.csv"):
         validate_experiment_manifest(tmp_path, metadata)
+
+
+def test_writes_strict_json_for_non_finite_configuration_values(
+    tmp_path: Path,
+) -> None:
+    """Manifest powinien być zgodny ze standardem JSON także dla wartości NaN."""
+    input_path = tmp_path / "input.txt"
+    input_path.write_text("dane", encoding="utf-8")
+    metadata = build_experiment_metadata(
+        "test",
+        input_files={"training": input_path},
+        configuration={"missing_value": float("nan")},
+    )
+
+    manifest_path = write_experiment_manifest(tmp_path, metadata, output_files=())
+    serialized = manifest_path.read_text(encoding="utf-8")
+    manifest = json.loads(
+        serialized,
+        parse_constant=lambda value: pytest.fail(f"Niedozwolona stała: {value}"),
+    )
+
+    assert manifest["metadata"]["configuration"]["missing_value"] == "NaN"

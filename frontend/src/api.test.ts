@@ -26,7 +26,7 @@ const responses = [
       missed_attacks: 1,
       false_alarms: 2,
       class_counts: {},
-      confusion: { labels: [], values: [] },
+      confusion: { row_labels: [], column_labels: [], values: [] },
     },
   },
 ];
