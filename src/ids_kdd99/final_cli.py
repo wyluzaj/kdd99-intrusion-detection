@@ -5,6 +5,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from ids_kdd99.data import (
+    TARGET_COLUMN,
     apply_cleaning_plan,
     fit_cleaning_plan,
     load_kdd_dataset,
@@ -63,6 +64,8 @@ def main() -> None:
         training_target,
         test_features,
         test_target,
+        training_attack_types=training[TARGET_COLUMN],
+        test_attack_types=test[TARGET_COLUMN],
     )
     save_final_artifacts(
         evaluation,

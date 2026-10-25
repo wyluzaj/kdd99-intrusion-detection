@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from pathlib import Path
 from time import perf_counter
+from typing import Any
 
 import joblib
 import pandas as pd
@@ -28,6 +29,7 @@ class FinalEvaluation:
     summary: pd.DataFrame
     per_class: pd.DataFrame
     confusion_matrix: pd.DataFrame
+    attack_novelty: pd.DataFrame
 
 
 def fit_and_evaluate(
@@ -36,6 +38,9 @@ def fit_and_evaluate(
     training_target: pd.Series,
     test_features: pd.DataFrame,
     test_target: pd.Series,
+    *,
+    training_attack_types: pd.Series | None = None,
+    test_attack_types: pd.Series | None = None,
 ) -> FinalEvaluation:
     """Dopasuj model i oceń go jednokrotnie na danych testowych."""
     fit_started = perf_counter()
@@ -122,7 +127,70 @@ def fit_and_evaluate(
         index=[f"actual_{label}" for label in CLASS_LABELS],
         columns=[f"predicted_{label}" for label in CLASS_LABELS],
     )
-    return FinalEvaluation(summary, per_class, confusion)
+    attack_novelty = _summarize_attack_novelty(
+        test_target,
+        predictions,
+        training_attack_types,
+        test_attack_types,
+    )
+    return FinalEvaluation(summary, per_class, confusion, attack_novelty)
+
+
+def _summarize_attack_novelty(
+    test_target: pd.Series,
+    predictions: Any,
+    training_attack_types: pd.Series | None,
+    test_attack_types: pd.Series | None,
+) -> pd.DataFrame:
+    """Porównaj wyniki typów ataków znanych i nieznanych w treningu."""
+    columns = (
+        "group",
+        "rows",
+        "attack_types",
+        "accuracy",
+        "recall_r2l",
+        "recall_u2r",
+    )
+    if training_attack_types is None or test_attack_types is None:
+        return pd.DataFrame(columns=columns)
+    if len(test_attack_types) != len(test_target):
+        raise ValueError("Liczba typów ataków nie odpowiada zbiorowi testowemu.")
+
+    predicted = pd.Series(predictions, index=test_target.index)
+    known_types = set(training_attack_types.astype(str))
+    is_known = test_attack_types.astype(str).isin(known_types)
+    rows = []
+    for group, mask in (("known", is_known), ("unseen", ~is_known)):
+        actual_group = test_target.loc[mask]
+        predicted_group = predicted.loc[mask]
+        accuracy = (
+            accuracy_score(actual_group, predicted_group)
+            if not actual_group.empty
+            else 0.0
+        )
+        rows.append(
+            {
+                "group": group,
+                "rows": int(mask.sum()),
+                "attack_types": int(test_attack_types.loc[mask].nunique()),
+                "accuracy": accuracy,
+                "recall_r2l": recall_score(
+                    actual_group,
+                    predicted_group,
+                    labels=["R2L"],
+                    average="macro",
+                    zero_division=0,
+                ),
+                "recall_u2r": recall_score(
+                    actual_group,
+                    predicted_group,
+                    labels=["U2R"],
+                    average="macro",
+                    zero_division=0,
+                ),
+            }
+        )
+    return pd.DataFrame(rows, columns=columns)
 
 
 def save_final_artifacts(
@@ -139,11 +207,13 @@ def save_final_artifacts(
     evaluation.summary.to_csv(destination / "summary.csv", index=False)
     evaluation.per_class.to_csv(destination / "per_class.csv", index=False)
     evaluation.confusion_matrix.to_csv(destination / "confusion_matrix.csv")
+    evaluation.attack_novelty.to_csv(destination / "attack_novelty.csv", index=False)
     joblib.dump(fitted_pipeline, destination / "random_forest.joblib")
     output_files = (
         "summary.csv",
         "per_class.csv",
         "confusion_matrix.csv",
+        "attack_novelty.csv",
         "random_forest.joblib",
     )
     if experiment_metadata is not None:
@@ -158,6 +228,10 @@ def save_final_artifacts(
         evaluation.summary.to_csv(report_destination / "summary.csv", index=False)
         evaluation.per_class.to_csv(report_destination / "per_class.csv", index=False)
         evaluation.confusion_matrix.to_csv(report_destination / "confusion_matrix.csv")
+        evaluation.attack_novelty.to_csv(
+            report_destination / "attack_novelty.csv",
+            index=False,
+        )
         if experiment_metadata is not None:
             write_experiment_manifest(
                 report_destination,
@@ -166,5 +240,6 @@ def save_final_artifacts(
                     "summary.csv",
                     "per_class.csv",
                     "confusion_matrix.csv",
+                    "attack_novelty.csv",
                 ),
             )
