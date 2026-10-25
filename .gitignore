@@ -5,6 +5,14 @@ venv/
 # Ustawienia edytorów i IDE
 .idea/
 .vscode/
+frontend/node_modules/
+frontend/dist/
+frontend/*.tsbuildinfo
+frontend/vite.config.js
+frontend/vite.config.d.ts
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
 
 # Pliki Pythona i narzędzi
 __pycache__/

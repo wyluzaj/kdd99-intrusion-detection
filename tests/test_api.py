@@ -1,6 +1,7 @@
 """Testy kontraktu HTTP backendu IDS."""
 
 from collections.abc import Iterator
+from unittest.mock import Mock
 
 import pandas as pd
 import pytest
@@ -170,3 +171,56 @@ def test_allows_configured_react_development_origin(client: TestClient) -> None:
 
     assert response.status_code == 200
     assert response.headers["access-control-allow-origin"] == "http://localhost:5173"
+
+
+def test_allows_ip_address_react_development_origin(client: TestClient) -> None:
+    """Frontend otwarty przez 127.0.0.1 także powinien przejść kontrolę CORS."""
+    response = client.options(
+        "/api/v1/demo",
+        headers={
+            "Origin": "http://127.0.0.1:5173",
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "http://127.0.0.1:5173"
+
+
+def test_serves_and_caches_demo_scenario(client: TestClient, monkeypatch) -> None:
+    """Scenariusz powinien zostać przygotowany tylko przy pierwszym żądaniu."""
+    payload = {
+        "total_records": 50,
+        "batch_size": 50,
+        "interval_ms": 1000,
+        "threshold": 25.0,
+        "batches": [
+            {
+                "time_seconds": 1,
+                "record_end": 50,
+                "attack_share": 0.0,
+                "attack_class": None,
+                "event_count": 0,
+                "confidence": None,
+            }
+        ],
+        "incidents": [],
+        "evaluation": {
+            "processed": 50,
+            "accuracy": 1.0,
+            "missed_attacks": 0,
+            "false_alarms": 0,
+            "class_counts": {"Normal": 50},
+            "confusion": {"labels": ["Normal"], "values": [[50]]},
+        },
+    }
+    prepare = Mock(return_value=payload)
+    monkeypatch.setattr("ids_kdd99.api.prepare_demo_payload", prepare)
+
+    first = client.get("/api/v1/demo")
+    second = client.get("/api/v1/demo")
+
+    assert first.status_code == 200
+    assert first.json() == payload
+    assert second.json() == payload
+    prepare.assert_called_once()

@@ -29,6 +29,7 @@ OpenAPI jest dostępna pod `http://127.0.0.1:8000/docs`, a surowy schemat pod
 |---|---|---|
 | `GET` | `/health` | Gotowość procesu i wersja aktywnego modelu |
 | `GET` | `/api/v1/model` | Klasy, cechy, wersja biblioteki i SHA-256 modelu |
+| `GET` | `/api/v1/demo` | Zagregowany scenariusz dla konsoli React |
 | `POST` | `/api/v1/predict` | Predykcja jednego rekordu |
 | `POST` | `/api/v1/predict/batch` | Predykcja partii od 1 do 1000 rekordów |
 
@@ -60,6 +61,8 @@ przekazywane do modelu.
 Konfigurację pokazuje plik `.env.example`:
 
 - `IDS_MODEL_PATH` — zaufana lokalna ścieżka artefaktu;
+- `IDS_TRAINING_PATH` — lokalna ścieżka zbioru bazowego;
+- `IDS_TEST_PATH` — lokalna ścieżka zbioru `corrected`;
 - `IDS_CORS_ORIGINS` — lista adresów frontendów rozdzielonych przecinkami.
 
 Domyślnie dozwolone są lokalne serwery deweloperskie React działające na

@@ -108,6 +108,9 @@ modelu opisano w
 Uruchomienie backendu FastAPI, endpointy oraz konfigurację dla frontendu React
 opisano w [`docs/api.md`](docs/api.md).
 
+Uruchomienie i obsługę docelowej konsoli React opisano w
+[`docs/frontend.md`](docs/frontend.md).
+
 ## Konwencja pracy z Git
 
 Każda funkcjonalność powstaje na osobnej gałęzi. Stosowane prefiksy:

@@ -1,0 +1,233 @@
+"""Przygotowanie danych demonstracyjnych niezależne od interfejsu."""
+
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pandas as pd
+
+from ids_kdd99.data import (
+    TARGET_COLUMN,
+    apply_cleaning_plan,
+    fit_cleaning_plan,
+    load_kdd_dataset,
+)
+from ids_kdd99.inference import InferenceService
+from ids_kdd99.monitoring import (
+    SCENARIO_PHASES,
+    ThreatEpisode,
+    advance_episode,
+    analyze_batch,
+    build_monitoring_scenario,
+    summarize_episode_evidence,
+)
+from ids_kdd99.preprocessing import split_features_and_target
+from ids_kdd99.streaming import build_confusion_table, summarize_stream
+
+DEFAULT_TRAINING_PATH = Path("data/raw/kddcup.data_10_percent_corrected")
+DEFAULT_TEST_PATH = Path("data/raw/corrected")
+STREAM_BATCH_SIZE = 50
+STREAM_INTERVAL_SECONDS = 1
+SIMULATED_EVENTS_PER_SECOND = STREAM_BATCH_SIZE / STREAM_INTERVAL_SECONDS
+ATTACK_SHARE_THRESHOLD = 0.25
+SCENARIO_RECORD_COUNT = sum(size for _, _, size in SCENARIO_PHASES)
+
+RECOMMENDATIONS = {
+    "DoS": "Sprawdź dostępność usługi i zastosuj ograniczenie natężenia ruchu.",
+    "Probe": "Zweryfikuj skanowane usługi i poszukaj dalszej aktywności źródła.",
+    "R2L": "Sprawdź nieudane logowania i zabezpiecz potencjalnie przejęte konto.",
+    "U2R": "Odizoluj zagrożony host i rozpocznij analizę eskalacji uprawnień.",
+}
+
+PRIORITIES = {
+    "DoS": "Wysoki",
+    "Probe": "Średni",
+    "R2L": "Wysoki",
+    "U2R": "Krytyczny",
+}
+
+
+def prepare_demo_payload(
+    service: InferenceService,
+    training_path: str | Path = DEFAULT_TRAINING_PATH,
+    test_path: str | Path = DEFAULT_TEST_PATH,
+) -> dict[str, Any]:
+    """Wykonaj predykcje i przygotuj scenariusz animowany przez frontend."""
+    dataset = load_monitoring_dataset(training_path, test_path)
+    events = _predict_demo_events(service, dataset)
+
+    batches: list[dict[str, object]] = []
+    active: ThreatEpisode | None = None
+    history: list[ThreatEpisode] = []
+    closure_records: dict[tuple[str, int], int] = {}
+
+    for batch_number, start in enumerate(range(0, len(events), STREAM_BATCH_SIZE), 1):
+        batch = events.iloc[start : start + STREAM_BATCH_SIZE]
+        signal = analyze_batch(batch, ATTACK_SHARE_THRESHOLD)
+        previous_history_size = len(history)
+        active, history = advance_episode(
+            active,
+            history,
+            signal,
+            start + 1,
+            start + len(batch),
+        )
+        for closed in history[previous_history_size:]:
+            closure_records[_episode_key(closed)] = start + len(batch)
+        batches.append(
+            {
+                "time_seconds": batch_number * STREAM_INTERVAL_SECONDS,
+                "record_end": start + len(batch),
+                "attack_share": round(signal.attack_share * 100, 2),
+                "attack_class": signal.attack_class,
+                "event_count": signal.event_count,
+                "confidence": signal.confidence,
+            }
+        )
+
+    episodes = list(history)
+    if active is not None:
+        episodes.append(active)
+        closure_records[_episode_key(active)] = len(events)
+
+    incidents = [
+        _incident_payload(number, episode, closure_records, events)
+        for number, episode in enumerate(episodes, start=1)
+    ]
+    summary = summarize_stream(events)
+    confusion = build_confusion_table(events)
+    class_counts = events["predicted_class"].value_counts()
+
+    return {
+        "total_records": len(events),
+        "batch_size": STREAM_BATCH_SIZE,
+        "interval_ms": STREAM_INTERVAL_SECONDS * 1000,
+        "threshold": ATTACK_SHARE_THRESHOLD * 100,
+        "batches": batches,
+        "incidents": incidents,
+        "evaluation": {
+            "processed": summary.processed,
+            "accuracy": summary.accuracy,
+            "missed_attacks": summary.missed_attacks,
+            "false_alarms": summary.false_alarms,
+            "class_counts": {
+                str(label): int(value) for label, value in class_counts.items()
+            },
+            "confusion": {
+                "labels": [str(label) for label in confusion.index],
+                "values": confusion.astype(int).values.tolist(),
+            },
+        },
+    }
+
+
+def load_monitoring_dataset(
+    training_path: str | Path,
+    test_path: str | Path,
+) -> pd.DataFrame:
+    """Oczyść test i zbuduj z niego powtarzalny scenariusz monitoringu."""
+    raw_training = load_kdd_dataset(training_path)
+    raw_test = load_kdd_dataset(test_path)
+    _, cleaning_plan, _ = fit_cleaning_plan(raw_training)
+    cleaned_test, _ = apply_cleaning_plan(
+        raw_test,
+        cleaning_plan,
+        reference_dataset=raw_training,
+    )
+    return build_monitoring_scenario(cleaned_test)
+
+
+def _predict_demo_events(
+    service: InferenceService,
+    dataset: pd.DataFrame,
+) -> pd.DataFrame:
+    """Połącz predykcje usługi z kontekstem znanym w demonstracji."""
+    features, actual_classes = split_features_and_target(dataset)
+    predictions = service.predict_frame(features)
+    predicted_classes = [prediction.predicted_class for prediction in predictions]
+    confidence = [prediction.confidence for prediction in predictions]
+    return pd.DataFrame(
+        {
+            "sequence_number": np.arange(1, len(dataset) + 1),
+            "protocol_type": dataset["protocol_type"].to_numpy(),
+            "service": dataset["service"].to_numpy(),
+            "flag": dataset["flag"].to_numpy(),
+            "duration": dataset["duration"].to_numpy(),
+            "src_bytes": dataset["src_bytes"].to_numpy(),
+            "dst_bytes": dataset["dst_bytes"].to_numpy(),
+            "count": dataset["count"].to_numpy(),
+            "srv_count": dataset["srv_count"].to_numpy(),
+            "serror_rate": dataset["serror_rate"].to_numpy(),
+            "rerror_rate": dataset["rerror_rate"].to_numpy(),
+            "num_failed_logins": dataset["num_failed_logins"].to_numpy(),
+            "attack_type": dataset[TARGET_COLUMN].to_numpy(),
+            "actual_class": actual_classes.to_numpy(),
+            "predicted_class": predicted_classes,
+            "confidence": confidence,
+            "correct": np.asarray(predicted_classes) == actual_classes.to_numpy(),
+        }
+    )
+
+
+def _incident_payload(
+    number: int,
+    episode: ThreatEpisode,
+    closure_records: dict[tuple[str, int], int],
+    events: pd.DataFrame,
+) -> dict[str, object]:
+    """Zamień epizod na dane bezpieczne do pokazania w interfejsie."""
+    evidence = summarize_episode_evidence(events, episode)
+    return {
+        "id": f"EP-{number:03d}",
+        "attack_class": episode.attack_class,
+        "priority": PRIORITIES.get(episode.attack_class, "Średni"),
+        "start_record": episode.start_record,
+        "end_record": episode.end_record,
+        "close_record": closure_records[_episode_key(episode)],
+        "start_seconds": int(episode.start_record / SIMULATED_EVENTS_PER_SECOND),
+        "end_seconds": int(episode.end_record / SIMULATED_EVENTS_PER_SECOND),
+        "event_count": episode.event_count,
+        "confidence": _format_confidence(episode.mean_confidence),
+        "recommendation": RECOMMENDATIONS.get(
+            episode.attack_class,
+            "Zweryfikuj ruch i kontekst alarmu.",
+        ),
+        "evidence": {
+            "suspicious_records": evidence.suspicious_records,
+            "protocol": evidence.protocol,
+            "service": evidence.service,
+            "flag": evidence.flag,
+            "median_duration": _format_number(evidence.median_duration, " s"),
+            "median_source_bytes": _format_number(evidence.median_source_bytes, " B"),
+            "median_destination_bytes": _format_number(
+                evidence.median_destination_bytes,
+                " B",
+            ),
+            "mean_connection_count": _format_number(evidence.mean_connection_count),
+            "mean_syn_error_rate": _format_percentage(evidence.mean_syn_error_rate),
+        },
+    }
+
+
+def _episode_key(episode: ThreatEpisode) -> tuple[str, int]:
+    """Zbuduj stabilny klucz epizodu niezależny od jego aktualizacji."""
+    return episode.attack_class, episode.start_record
+
+
+def _format_confidence(confidence: float | None) -> str:
+    """Sformatuj pewność albo oznacz jej brak."""
+    return f"{confidence:.1%}" if confidence is not None else "brak"
+
+
+def _format_number(value: float | None, suffix: str = "") -> str:
+    """Sformatuj wartość liczbową z opcjonalną jednostką."""
+    if value is None:
+        return "brak danych"
+    return f"{value:,.1f}{suffix}"
+
+
+def _format_percentage(value: float | None) -> str:
+    """Sformatuj udział dziesiętny jako procent."""
+    if value is None:
+        return "brak danych"
+    return f"{value:.1%}"

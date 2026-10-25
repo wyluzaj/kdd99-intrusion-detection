@@ -101,3 +101,75 @@ class ModelInfoResponse(BaseModel):
     model_feature_count: int
     expected_features: list[str]
     classes: list[str]
+
+
+class DemoBatch(BaseModel):
+    """Zagregowany wynik jednej partii symulowanego ruchu."""
+
+    time_seconds: int
+    record_end: int
+    attack_share: float
+    attack_class: str | None
+    event_count: int
+    confidence: float | None
+
+
+class IncidentEvidenceResponse(BaseModel):
+    """Czytelny kontekst rekordów tworzących incydent."""
+
+    suspicious_records: int
+    protocol: str
+    service: str
+    flag: str
+    median_duration: str
+    median_source_bytes: str
+    median_destination_bytes: str
+    mean_connection_count: str
+    mean_syn_error_rate: str
+
+
+class DemoIncident(BaseModel):
+    """Incydent przeznaczony do przedstawienia operatorowi."""
+
+    id: str
+    attack_class: str
+    priority: str
+    start_record: int
+    end_record: int
+    close_record: int
+    start_seconds: int
+    end_seconds: int
+    event_count: int
+    confidence: str
+    recommendation: str
+    evidence: IncidentEvidenceResponse
+
+
+class ConfusionResponse(BaseModel):
+    """Macierz pomyłek scenariusza wraz z kolejnością klas."""
+
+    labels: list[str]
+    values: list[list[int]]
+
+
+class DemoEvaluationResponse(BaseModel):
+    """Końcowe metryki obliczone dla całego scenariusza."""
+
+    processed: int
+    accuracy: float
+    missed_attacks: int
+    false_alarms: int
+    class_counts: dict[str, int]
+    confusion: ConfusionResponse
+
+
+class DemoResponse(BaseModel):
+    """Kompletny scenariusz animowany lokalnie przez frontend."""
+
+    total_records: int
+    batch_size: int
+    interval_ms: int
+    threshold: float
+    batches: list[DemoBatch]
+    incidents: list[DemoIncident]
+    evaluation: DemoEvaluationResponse
