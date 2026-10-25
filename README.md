@@ -101,8 +101,9 @@ Wyniki końcowego treningu Random Forest i testu na niezależnym zbiorze
 `corrected` opisano w
 [`docs/final-model-results.md`](docs/final-model-results.md).
 
-Instrukcja uruchomienia dashboardu znajduje się w
-[`docs/application.md`](docs/application.md).
+Opis archiwalnego prototypu Streamlit znajduje się w
+[`docs/application.md`](docs/application.md). Docelowym interfejsem projektu
+jest konsola React.
 
 Dokładne środowisko, manifesty i sposób odtworzenia końcowych eksperymentów
 opisano w [`docs/reproducibility.md`](docs/reproducibility.md).
@@ -119,6 +120,9 @@ Uruchomienie i obsługę docelowej konsoli React opisano w
 
 Uruchomienie kompletnej aplikacji React + FastAPI za pomocą Docker Compose
 opisano w [`docs/docker.md`](docs/docker.md).
+
+Gotowy przebieg prezentacji aplikacji na obronie znajduje się w
+[`docs/demonstration.md`](docs/demonstration.md).
 
 ## Konwencja pracy z Git
 

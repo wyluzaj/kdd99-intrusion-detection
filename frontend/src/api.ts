@@ -10,7 +10,14 @@ async function getJson<T>(path: string): Promise<T> {
     headers: { Accept: "application/json" },
   });
   if (!response.ok) {
-    throw new Error(`Backend zwrócił HTTP ${response.status}.`);
+    let detail: string | undefined;
+    try {
+      const payload = (await response.json()) as { detail?: unknown };
+      if (typeof payload.detail === "string") detail = payload.detail;
+    } catch {
+      // Odpowiedź błędu nie musi zawierać JSON.
+    }
+    throw new Error(detail ?? `Backend zwrócił HTTP ${response.status}.`);
   }
   return (await response.json()) as T;
 }

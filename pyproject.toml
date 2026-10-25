@@ -13,11 +13,13 @@ dependencies = [
     "joblib>=1.4",
     "pandas>=2.2",
     "scikit-learn>=1.5",
-    "streamlit>=1.65",
     "uvicorn[standard]>=0.32",
 ]
 
 [project.optional-dependencies]
+legacy-dashboard = [
+    "streamlit>=1.65",
+]
 dev = [
     "httpx2>=2.16",
     "pytest>=8.3",

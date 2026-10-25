@@ -148,7 +148,7 @@ function App() {
         <div className="brand-mark">S</div>
         <h1>Nie udało się połączyć z backendem</h1>
         <p>{error}</p>
-        <code>uvicorn ids_kdd99.api:app --reload</code>
+        <code>docker compose up --build</code>
         <button onClick={() => window.location.reload()}>Spróbuj ponownie</button>
       </main>
     );

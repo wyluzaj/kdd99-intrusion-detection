@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from threading import Lock
 
-from fastapi import FastAPI, Request, status
+from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
@@ -112,11 +112,21 @@ def create_app(service: InferenceService | None = None) -> FastAPI:
         if request.app.state.demo_payload is None:
             with request.app.state.demo_lock:
                 if request.app.state.demo_payload is None:
-                    request.app.state.demo_payload = prepare_demo_payload(
-                        _service(request),
-                        _configured_training_path(),
-                        _configured_test_path(),
-                    )
+                    try:
+                        request.app.state.demo_payload = prepare_demo_payload(
+                            _service(request),
+                            _configured_training_path(),
+                            _configured_test_path(),
+                        )
+                    except FileNotFoundError as error:
+                        raise HTTPException(
+                            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                            detail=(
+                                "Dane demonstracyjne są niedostępne. "
+                                "Sprawdź konfigurację IDS_TRAINING_PATH "
+                                "i IDS_TEST_PATH."
+                            ),
+                        ) from error
         return request.app.state.demo_payload
 
     @application.post(

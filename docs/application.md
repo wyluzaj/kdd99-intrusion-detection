@@ -1,4 +1,9 @@
-# Aplikacja demonstracyjna IDS
+# Archiwalny prototyp Streamlit
+
+Ten interfejs jest zachowany jako udokumentowany prototyp. Docelową aplikacją
+jest frontend React współpracujący z FastAPI, uruchamiany zgodnie z instrukcją
+w [`docker.md`](docker.md). Streamlit nie jest instalowany w podstawowym
+środowisku ani w obrazie produkcyjnego backendu.
 
 Dashboard Streamlit odtwarza kolejne rekordy niezależnego zbioru `corrected`
 jako symulowany strumień ruchu. Aplikacja korzysta z wcześniej wytrenowanego
@@ -21,6 +26,7 @@ python -m ids_kdd99.final_cli
 Następnie można uruchomić aplikację:
 
 ```powershell
+python -m pip install -e ".[legacy-dashboard]"
 streamlit run src/ids_kdd99/app.py
 ```
 
