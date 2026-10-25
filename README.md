@@ -105,6 +105,9 @@ Kontrakt rekordów bez etykiet, predykcję pojedynczą i wsadową oraz metadane
 modelu opisano w
 [`docs/inference-service.md`](docs/inference-service.md).
 
+Uruchomienie backendu FastAPI, endpointy oraz konfigurację dla frontendu React
+opisano w [`docs/api.md`](docs/api.md).
+
 ## Konwencja pracy z Git
 
 Każda funkcjonalność powstaje na osobnej gałęzi. Stosowane prefiksy:
