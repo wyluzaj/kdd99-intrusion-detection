@@ -54,7 +54,7 @@ Preprocessor dopasowany wyłącznie na oczyszczonym zbiorze bazowym utworzył
 | Zbiór | Przed transformacją | Po transformacji |
 |---|---:|---:|
 | Bazowy | 145 586 × 39 | 145 586 × 116 |
-| `corrected` | 70 015 × 39 | 70 015 × 116 |
+| `corrected` | 69 959 × 39 | 69 959 × 116 |
 
 W obu przypadkach wynik ma postać rzadkiej macierzy CSR, co ogranicza zużycie
 pamięci przez kolumny powstałe w wyniku one-hot encodingu.

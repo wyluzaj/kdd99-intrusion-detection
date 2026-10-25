@@ -1,0 +1,270 @@
+{
+  "created_at_utc": "2026-10-25T15:50:26.948716+00:00",
+  "fingerprint": "FCCB49422DBDB860CA44C856EE918FF851ECA6DF9DF2EF13E227DDC2CF225BAD",
+  "metadata": {
+    "schema_version": 1,
+    "experiment": "final-model-evaluation",
+    "git_commit": "8146b6514003848190098232435e6809df1e0358",
+    "runtime": {
+      "python": "3.14.4",
+      "python_implementation": "CPython",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "packages": {
+        "joblib": "1.6.0",
+        "numpy": "2.5.4",
+        "pandas": "3.0.6",
+        "scikit-learn": "1.9.1",
+        "scipy": "1.18.1"
+      }
+    },
+    "inputs": {
+      "training_data": {
+        "path": "data/raw/kddcup.data_10_percent_corrected",
+        "size_bytes": 74889749,
+        "sha256": "F8C8267EBCD9C0ED1FD7D6277FE5BFFF8732E9B7DB8E61B873542B2A534B6F9A"
+      },
+      "test_data": {
+        "path": "data/raw/corrected",
+        "size_bytes": 47251540,
+        "sha256": "547DFB9C0F0DC1D9944219EC79E851191FAEBAEB8ACBFA1CD171C418397052A4"
+      }
+    },
+    "configuration": {
+      "feature_columns": [
+        "duration",
+        "protocol_type",
+        "service",
+        "flag",
+        "src_bytes",
+        "dst_bytes",
+        "land",
+        "wrong_fragment",
+        "urgent",
+        "hot",
+        "num_failed_logins",
+        "logged_in",
+        "num_compromised",
+        "root_shell",
+        "su_attempted",
+        "num_root",
+        "num_file_creations",
+        "num_shells",
+        "num_access_files",
+        "is_guest_login",
+        "count",
+        "srv_count",
+        "serror_rate",
+        "srv_serror_rate",
+        "rerror_rate",
+        "srv_rerror_rate",
+        "same_srv_rate",
+        "diff_srv_rate",
+        "srv_diff_host_rate",
+        "dst_host_count",
+        "dst_host_srv_count",
+        "dst_host_same_srv_rate",
+        "dst_host_diff_srv_rate",
+        "dst_host_same_src_port_rate",
+        "dst_host_srv_diff_host_rate",
+        "dst_host_serror_rate",
+        "dst_host_srv_serror_rate",
+        "dst_host_rerror_rate",
+        "dst_host_srv_rerror_rate"
+      ],
+      "model": {
+        "classifier": "RandomForestClassifier(random_state=42)",
+        "classifier__bootstrap": true,
+        "classifier__ccp_alpha": 0.0,
+        "classifier__class_weight": null,
+        "classifier__criterion": "gini",
+        "classifier__max_depth": null,
+        "classifier__max_features": "sqrt",
+        "classifier__max_leaf_nodes": null,
+        "classifier__max_samples": null,
+        "classifier__min_impurity_decrease": 0.0,
+        "classifier__min_samples_leaf": 1,
+        "classifier__min_samples_split": 2,
+        "classifier__min_weight_fraction_leaf": 0.0,
+        "classifier__monotonic_cst": null,
+        "classifier__n_estimators": 100,
+        "classifier__n_jobs": null,
+        "classifier__oob_score": false,
+        "classifier__random_state": 42,
+        "classifier__verbose": 0,
+        "classifier__warm_start": false,
+        "memory": null,
+        "preprocessing": "ColumnTransformer(sparse_threshold=1.0,\n                  transformers=[('categorical',\n                                 Pipeline(steps=[('missing_values',\n                                                  SimpleImputer(strategy='most_frequent')),\n                                                 ('one_hot_encoding',\n                                                  OneHotEncoder(handle_unknown='ignore'))]),\n                                 ['protocol_type', 'service', 'flag']),\n                                ('numeric',\n                                 Pipeline(steps=[('missing_values',\n                                                  SimpleImputer(strategy='median'))]),\n                                 ['duration', 'src_bytes', 'dst...\n                                  'su_attempted', 'num_root',\n                                  'num_file_creations', 'num_shells',\n                                  'num_access_files', 'is_guest_login', 'count',\n                                  'srv_count', 'serror_rate', 'srv_serror_rate',\n                                  'rerror_rate', 'srv_rerror_rate',\n                                  'same_srv_rate', 'diff_srv_rate',\n                                  'srv_diff_host_rate', 'dst_host_count',\n                                  'dst_host_srv_count',\n                                  'dst_host_same_srv_rate',\n                                  'dst_host_diff_srv_rate', ...])],\n                  verbose_feature_names_out=False)",
+        "preprocessing__categorical": "Pipeline(steps=[('missing_values', SimpleImputer(strategy='most_frequent')),\n                ('one_hot_encoding', OneHotEncoder(handle_unknown='ignore'))])",
+        "preprocessing__categorical__memory": null,
+        "preprocessing__categorical__missing_values": "SimpleImputer(strategy='most_frequent')",
+        "preprocessing__categorical__missing_values__add_indicator": false,
+        "preprocessing__categorical__missing_values__copy": true,
+        "preprocessing__categorical__missing_values__fill_value": null,
+        "preprocessing__categorical__missing_values__keep_empty_features": false,
+        "preprocessing__categorical__missing_values__missing_values": NaN,
+        "preprocessing__categorical__missing_values__strategy": "most_frequent",
+        "preprocessing__categorical__one_hot_encoding": "OneHotEncoder(handle_unknown='ignore')",
+        "preprocessing__categorical__one_hot_encoding__categories": "auto",
+        "preprocessing__categorical__one_hot_encoding__drop": null,
+        "preprocessing__categorical__one_hot_encoding__dtype": "<class 'numpy.float64'>",
+        "preprocessing__categorical__one_hot_encoding__feature_name_combiner": "concat",
+        "preprocessing__categorical__one_hot_encoding__handle_unknown": "ignore",
+        "preprocessing__categorical__one_hot_encoding__max_categories": null,
+        "preprocessing__categorical__one_hot_encoding__min_frequency": null,
+        "preprocessing__categorical__one_hot_encoding__sparse_output": true,
+        "preprocessing__categorical__steps": [
+          [
+            "missing_values",
+            "SimpleImputer(strategy='most_frequent')"
+          ],
+          [
+            "one_hot_encoding",
+            "OneHotEncoder(handle_unknown='ignore')"
+          ]
+        ],
+        "preprocessing__categorical__transform_input": null,
+        "preprocessing__categorical__verbose": false,
+        "preprocessing__n_jobs": null,
+        "preprocessing__numeric": "Pipeline(steps=[('missing_values', SimpleImputer(strategy='median'))])",
+        "preprocessing__numeric__memory": null,
+        "preprocessing__numeric__missing_values": "SimpleImputer(strategy='median')",
+        "preprocessing__numeric__missing_values__add_indicator": false,
+        "preprocessing__numeric__missing_values__copy": true,
+        "preprocessing__numeric__missing_values__fill_value": null,
+        "preprocessing__numeric__missing_values__keep_empty_features": false,
+        "preprocessing__numeric__missing_values__missing_values": NaN,
+        "preprocessing__numeric__missing_values__strategy": "median",
+        "preprocessing__numeric__steps": [
+          [
+            "missing_values",
+            "SimpleImputer(strategy='median')"
+          ]
+        ],
+        "preprocessing__numeric__transform_input": null,
+        "preprocessing__numeric__verbose": false,
+        "preprocessing__remainder": "drop",
+        "preprocessing__sparse_threshold": 1.0,
+        "preprocessing__transformer_weights": null,
+        "preprocessing__transformers": [
+          [
+            "categorical",
+            "Pipeline(steps=[('missing_values', SimpleImputer(strategy='most_frequent')),\n                ('one_hot_encoding', OneHotEncoder(handle_unknown='ignore'))])",
+            [
+              "protocol_type",
+              "service",
+              "flag"
+            ]
+          ],
+          [
+            "numeric",
+            "Pipeline(steps=[('missing_values', SimpleImputer(strategy='median'))])",
+            [
+              "duration",
+              "src_bytes",
+              "dst_bytes",
+              "land",
+              "wrong_fragment",
+              "urgent",
+              "hot",
+              "num_failed_logins",
+              "logged_in",
+              "num_compromised",
+              "root_shell",
+              "su_attempted",
+              "num_root",
+              "num_file_creations",
+              "num_shells",
+              "num_access_files",
+              "is_guest_login",
+              "count",
+              "srv_count",
+              "serror_rate",
+              "srv_serror_rate",
+              "rerror_rate",
+              "srv_rerror_rate",
+              "same_srv_rate",
+              "diff_srv_rate",
+              "srv_diff_host_rate",
+              "dst_host_count",
+              "dst_host_srv_count",
+              "dst_host_same_srv_rate",
+              "dst_host_diff_srv_rate",
+              "dst_host_same_src_port_rate",
+              "dst_host_srv_diff_host_rate",
+              "dst_host_serror_rate",
+              "dst_host_srv_serror_rate",
+              "dst_host_rerror_rate",
+              "dst_host_srv_rerror_rate"
+            ]
+          ]
+        ],
+        "preprocessing__verbose": false,
+        "preprocessing__verbose_feature_names_out": false,
+        "steps": [
+          [
+            "preprocessing",
+            "ColumnTransformer(sparse_threshold=1.0,\n                  transformers=[('categorical',\n                                 Pipeline(steps=[('missing_values',\n                                                  SimpleImputer(strategy='most_frequent')),\n                                                 ('one_hot_encoding',\n                                                  OneHotEncoder(handle_unknown='ignore'))]),\n                                 ['protocol_type', 'service', 'flag']),\n                                ('numeric',\n                                 Pipeline(steps=[('missing_values',\n                                                  SimpleImputer(strategy='median'))]),\n                                 ['duration', 'src_bytes', 'dst...\n                                  'su_attempted', 'num_root',\n                                  'num_file_creations', 'num_shells',\n                                  'num_access_files', 'is_guest_login', 'count',\n                                  'srv_count', 'serror_rate', 'srv_serror_rate',\n                                  'rerror_rate', 'srv_rerror_rate',\n                                  'same_srv_rate', 'diff_srv_rate',\n                                  'srv_diff_host_rate', 'dst_host_count',\n                                  'dst_host_srv_count',\n                                  'dst_host_same_srv_rate',\n                                  'dst_host_diff_srv_rate', ...])],\n                  verbose_feature_names_out=False)"
+          ],
+          [
+            "classifier",
+            "RandomForestClassifier(random_state=42)"
+          ]
+        ],
+        "transform_input": null,
+        "verbose": false
+      },
+      "test_class_distribution": {
+        "DoS": 16779,
+        "Normal": 47484,
+        "Probe": 2597,
+        "R2L": 2884,
+        "U2R": 215
+      },
+      "test_cleaning_report": {
+        "constant_feature_columns_removed": [
+          "num_outbound_cmds",
+          "is_host_login"
+        ],
+        "duplicate_rows_removed": 233738,
+        "input_rows": 311029,
+        "output_rows": 69959,
+        "shared_rows_removed": 7332
+      },
+      "training_class_distribution": {
+        "DoS": 54572,
+        "Normal": 87832,
+        "Probe": 2131,
+        "R2L": 999,
+        "U2R": 52
+      },
+      "training_cleaning_report": {
+        "constant_feature_columns_removed": [
+          "num_outbound_cmds",
+          "is_host_login"
+        ],
+        "duplicate_rows_removed": 348435,
+        "input_rows": 494021,
+        "output_rows": 145586,
+        "shared_rows_removed": 0
+      }
+    }
+  },
+  "outputs": {
+    "summary.csv": {
+      "size_bytes": 365,
+      "sha256": "1E43D3B251C41A2DB0EC82D49982FD651FCA5ED2018F447CE5497E054ADF3619"
+    },
+    "per_class.csv": {
+      "size_bytes": 381,
+      "sha256": "602DF8F85824156F1FCE88C4EC6EDDF7CE8D881845CF1AC5057427A4CA632F66"
+    },
+    "confusion_matrix.csv": {
+      "size_bytes": 223,
+      "sha256": "9A84B58515D75D26E7B4212986C33B1CE5C5B94BCAFD184564E0431A3AC36889"
+    },
+    "attack_novelty.csv": {
+      "size_bytes": 190,
+      "sha256": "EE1BBCC78DB9EE3B0C24D801A8910ADA870B647CDC6AC0B0F3FF0230DD55B5AF"
+    }
+  }
+}

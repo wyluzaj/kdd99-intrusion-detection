@@ -1,6 +1,6 @@
 # Wstępna analiza i czyszczenie danych
 
-Analizę wykonano 12 października 2026 r. przy użyciu loadera i funkcji
+Analizę końcową wykonano 25 października 2026 r. przy użyciu loadera i funkcji
 czyszczących dostępnych w projekcie.
 
 ## Zasady czyszczenia
@@ -9,7 +9,8 @@ czyszczących dostępnych w projekcie.
 2. W każdym zbiorze usunięto dokładnie powtarzające się rekordy.
 3. Kolumny stałe wykryto wyłącznie na zbiorze bazowym.
 4. Ten sam zestaw kolumn usunięto następnie ze zbioru testowego.
-5. Ze zbioru testowego usunięto rekordy występujące także w zbiorze bazowym.
+5. Ze zbioru testowego usunięto wektory cech występujące także w zbiorze
+   bazowym, niezależnie od przypisanej etykiety.
 
 Ostatni krok ogranicza ryzyko zawyżenia wyników przez ocenianie modelu na
 rekordach, które mogły uczestniczyć w treningu.
@@ -43,18 +44,18 @@ Plik: `corrected`
 |---|---:|
 | Rekordy wejściowe | 311 029 |
 | Usunięte duplikaty wewnętrzne | 233 738 |
-| Usunięte rekordy obecne w zbiorze bazowym | 7 276 |
-| Rekordy po czyszczeniu | 70 015 |
+| Usunięte wektory cech obecne w zbiorze bazowym | 7 332 |
+| Rekordy po czyszczeniu | 69 959 |
 | Szczegółowe typy ruchu i ataków | 38 |
 
 Rozkład klas po pełnym czyszczeniu:
 
 | Klasa | Liczba rekordów |
 |---|---:|
-| Normal | 47 504 |
+| Normal | 47 484 |
 | DoS | 16 779 |
-| Probe | 2 604 |
-| R2L | 2 913 |
+| Probe | 2 597 |
+| R2L | 2 884 |
 | U2R | 215 |
 
 ## Kolumny stałe

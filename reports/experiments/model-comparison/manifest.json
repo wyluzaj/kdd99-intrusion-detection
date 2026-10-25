@@ -1,0 +1,949 @@
+{
+  "created_at_utc": "2026-10-25T15:48:09.861938+00:00",
+  "fingerprint": "76E90761B4B212DC0651D34886D9E2C385A106B38C6B8291ED1BBD8D69FFD3F5",
+  "metadata": {
+    "schema_version": 1,
+    "experiment": "model-comparison",
+    "git_commit": "3733df07a0fc9cfec3f9ebfb6b1f158ee43b67ac",
+    "runtime": {
+      "python": "3.14.4",
+      "python_implementation": "CPython",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "packages": {
+        "joblib": "1.6.0",
+        "numpy": "2.5.4",
+        "pandas": "3.0.6",
+        "scikit-learn": "1.9.1",
+        "scipy": "1.18.1"
+      }
+    },
+    "inputs": {
+      "training_data": {
+        "path": "data/raw/kddcup.data_10_percent_corrected",
+        "size_bytes": 74889749,
+        "sha256": "F8C8267EBCD9C0ED1FD7D6277FE5BFFF8732E9B7DB8E61B873542B2A534B6F9A"
+      }
+    },
+    "configuration": {
+      "class_distribution": {
+        "DoS": 54572,
+        "Normal": 87832,
+        "Probe": 2131,
+        "R2L": 999,
+        "U2R": 52
+      },
+      "cleaning_report": {
+        "constant_feature_columns_removed": [
+          "num_outbound_cmds",
+          "is_host_login"
+        ],
+        "duplicate_rows_removed": 348435,
+        "input_rows": 494021,
+        "output_rows": 145586,
+        "shared_rows_removed": 0
+      },
+      "cross_validation": {
+        "n_splits": 5,
+        "random_state": 42,
+        "shuffle": true,
+        "type": "StratifiedKFold"
+      },
+      "feature_columns": [
+        "duration",
+        "protocol_type",
+        "service",
+        "flag",
+        "src_bytes",
+        "dst_bytes",
+        "land",
+        "wrong_fragment",
+        "urgent",
+        "hot",
+        "num_failed_logins",
+        "logged_in",
+        "num_compromised",
+        "root_shell",
+        "su_attempted",
+        "num_root",
+        "num_file_creations",
+        "num_shells",
+        "num_access_files",
+        "is_guest_login",
+        "count",
+        "srv_count",
+        "serror_rate",
+        "srv_serror_rate",
+        "rerror_rate",
+        "srv_rerror_rate",
+        "same_srv_rate",
+        "diff_srv_rate",
+        "srv_diff_host_rate",
+        "dst_host_count",
+        "dst_host_srv_count",
+        "dst_host_same_srv_rate",
+        "dst_host_diff_srv_rate",
+        "dst_host_same_src_port_rate",
+        "dst_host_srv_diff_host_rate",
+        "dst_host_serror_rate",
+        "dst_host_srv_serror_rate",
+        "dst_host_rerror_rate",
+        "dst_host_srv_rerror_rate"
+      ],
+      "models": {
+        "decision_tree": {
+          "classifier": "DecisionTreeClassifier(random_state=42)",
+          "classifier__ccp_alpha": 0.0,
+          "classifier__class_weight": null,
+          "classifier__criterion": "gini",
+          "classifier__max_depth": null,
+          "classifier__max_features": null,
+          "classifier__max_leaf_nodes": null,
+          "classifier__min_impurity_decrease": 0.0,
+          "classifier__min_samples_leaf": 1,
+          "classifier__min_samples_split": 2,
+          "classifier__min_weight_fraction_leaf": 0.0,
+          "classifier__monotonic_cst": null,
+          "classifier__random_state": 42,
+          "classifier__splitter": "best",
+          "memory": null,
+          "preprocessing": "ColumnTransformer(sparse_threshold=1.0,\n                  transformers=[('categorical',\n                                 Pipeline(steps=[('missing_values',\n                                                  SimpleImputer(strategy='most_frequent')),\n                                                 ('one_hot_encoding',\n                                                  OneHotEncoder(handle_unknown='ignore'))]),\n                                 ['protocol_type', 'service', 'flag']),\n                                ('numeric',\n                                 Pipeline(steps=[('missing_values',\n                                                  SimpleImputer(strategy='median'))]),\n                                 ['duration', 'src_bytes', 'dst...\n                                  'su_attempted', 'num_root',\n                                  'num_file_creations', 'num_shells',\n                                  'num_access_files', 'is_guest_login', 'count',\n                                  'srv_count', 'serror_rate', 'srv_serror_rate',\n                                  'rerror_rate', 'srv_rerror_rate',\n                                  'same_srv_rate', 'diff_srv_rate',\n                                  'srv_diff_host_rate', 'dst_host_count',\n                                  'dst_host_srv_count',\n                                  'dst_host_same_srv_rate',\n                                  'dst_host_diff_srv_rate', ...])],\n                  verbose_feature_names_out=False)",
+          "preprocessing__categorical": "Pipeline(steps=[('missing_values', SimpleImputer(strategy='most_frequent')),\n                ('one_hot_encoding', OneHotEncoder(handle_unknown='ignore'))])",
+          "preprocessing__categorical__memory": null,
+          "preprocessing__categorical__missing_values": "SimpleImputer(strategy='most_frequent')",
+          "preprocessing__categorical__missing_values__add_indicator": false,
+          "preprocessing__categorical__missing_values__copy": true,
+          "preprocessing__categorical__missing_values__fill_value": null,
+          "preprocessing__categorical__missing_values__keep_empty_features": false,
+          "preprocessing__categorical__missing_values__missing_values": NaN,
+          "preprocessing__categorical__missing_values__strategy": "most_frequent",
+          "preprocessing__categorical__one_hot_encoding": "OneHotEncoder(handle_unknown='ignore')",
+          "preprocessing__categorical__one_hot_encoding__categories": "auto",
+          "preprocessing__categorical__one_hot_encoding__drop": null,
+          "preprocessing__categorical__one_hot_encoding__dtype": "<class 'numpy.float64'>",
+          "preprocessing__categorical__one_hot_encoding__feature_name_combiner": "concat",
+          "preprocessing__categorical__one_hot_encoding__handle_unknown": "ignore",
+          "preprocessing__categorical__one_hot_encoding__max_categories": null,
+          "preprocessing__categorical__one_hot_encoding__min_frequency": null,
+          "preprocessing__categorical__one_hot_encoding__sparse_output": true,
+          "preprocessing__categorical__steps": [
+            [
+              "missing_values",
+              "SimpleImputer(strategy='most_frequent')"
+            ],
+            [
+              "one_hot_encoding",
+              "OneHotEncoder(handle_unknown='ignore')"
+            ]
+          ],
+          "preprocessing__categorical__transform_input": null,
+          "preprocessing__categorical__verbose": false,
+          "preprocessing__n_jobs": null,
+          "preprocessing__numeric": "Pipeline(steps=[('missing_values', SimpleImputer(strategy='median'))])",
+          "preprocessing__numeric__memory": null,
+          "preprocessing__numeric__missing_values": "SimpleImputer(strategy='median')",
+          "preprocessing__numeric__missing_values__add_indicator": false,
+          "preprocessing__numeric__missing_values__copy": true,
+          "preprocessing__numeric__missing_values__fill_value": null,
+          "preprocessing__numeric__missing_values__keep_empty_features": false,
+          "preprocessing__numeric__missing_values__missing_values": NaN,
+          "preprocessing__numeric__missing_values__strategy": "median",
+          "preprocessing__numeric__steps": [
+            [
+              "missing_values",
+              "SimpleImputer(strategy='median')"
+            ]
+          ],
+          "preprocessing__numeric__transform_input": null,
+          "preprocessing__numeric__verbose": false,
+          "preprocessing__remainder": "drop",
+          "preprocessing__sparse_threshold": 1.0,
+          "preprocessing__transformer_weights": null,
+          "preprocessing__transformers": [
+            [
+              "categorical",
+              "Pipeline(steps=[('missing_values', SimpleImputer(strategy='most_frequent')),\n                ('one_hot_encoding', OneHotEncoder(handle_unknown='ignore'))])",
+              [
+                "protocol_type",
+                "service",
+                "flag"
+              ]
+            ],
+            [
+              "numeric",
+              "Pipeline(steps=[('missing_values', SimpleImputer(strategy='median'))])",
+              [
+                "duration",
+                "src_bytes",
+                "dst_bytes",
+                "land",
+                "wrong_fragment",
+                "urgent",
+                "hot",
+                "num_failed_logins",
+                "logged_in",
+                "num_compromised",
+                "root_shell",
+                "su_attempted",
+                "num_root",
+                "num_file_creations",
+                "num_shells",
+                "num_access_files",
+                "is_guest_login",
+                "count",
+                "srv_count",
+                "serror_rate",
+                "srv_serror_rate",
+                "rerror_rate",
+                "srv_rerror_rate",
+                "same_srv_rate",
+                "diff_srv_rate",
+                "srv_diff_host_rate",
+                "dst_host_count",
+                "dst_host_srv_count",
+                "dst_host_same_srv_rate",
+                "dst_host_diff_srv_rate",
+                "dst_host_same_src_port_rate",
+                "dst_host_srv_diff_host_rate",
+                "dst_host_serror_rate",
+                "dst_host_srv_serror_rate",
+                "dst_host_rerror_rate",
+                "dst_host_srv_rerror_rate"
+              ]
+            ]
+          ],
+          "preprocessing__verbose": false,
+          "preprocessing__verbose_feature_names_out": false,
+          "steps": [
+            [
+              "preprocessing",
+              "ColumnTransformer(sparse_threshold=1.0,\n                  transformers=[('categorical',\n                                 Pipeline(steps=[('missing_values',\n                                                  SimpleImputer(strategy='most_frequent')),\n                                                 ('one_hot_encoding',\n                                                  OneHotEncoder(handle_unknown='ignore'))]),\n                                 ['protocol_type', 'service', 'flag']),\n                                ('numeric',\n                                 Pipeline(steps=[('missing_values',\n                                                  SimpleImputer(strategy='median'))]),\n                                 ['duration', 'src_bytes', 'dst...\n                                  'su_attempted', 'num_root',\n                                  'num_file_creations', 'num_shells',\n                                  'num_access_files', 'is_guest_login', 'count',\n                                  'srv_count', 'serror_rate', 'srv_serror_rate',\n                                  'rerror_rate', 'srv_rerror_rate',\n                                  'same_srv_rate', 'diff_srv_rate',\n                                  'srv_diff_host_rate', 'dst_host_count',\n                                  'dst_host_srv_count',\n                                  'dst_host_same_srv_rate',\n                                  'dst_host_diff_srv_rate', ...])],\n                  verbose_feature_names_out=False)"
+            ],
+            [
+              "classifier",
+              "DecisionTreeClassifier(random_state=42)"
+            ]
+          ],
+          "transform_input": null,
+          "verbose": false
+        },
+        "gaussian_naive_bayes": {
+          "classifier": "GaussianNB()",
+          "classifier__priors": null,
+          "classifier__var_smoothing": 1e-09,
+          "memory": null,
+          "preprocessing": "ColumnTransformer(sparse_threshold=0.0,\n                  transformers=[('categorical',\n                                 Pipeline(steps=[('missing_values',\n                                                  SimpleImputer(strategy='most_frequent')),\n                                                 ('one_hot_encoding',\n                                                  OneHotEncoder(handle_unknown='ignore',\n                                                                sparse_output=False))]),\n                                 ['protocol_type', 'service', 'flag']),\n                                ('numeric',\n                                 Pipeline(steps=[('missing_values',\n                                                  SimpleImputer(strategy='median'))]),\n                                 ['durati...\n                                  'su_attempted', 'num_root',\n                                  'num_file_creations', 'num_shells',\n                                  'num_access_files', 'is_guest_login', 'count',\n                                  'srv_count', 'serror_rate', 'srv_serror_rate',\n                                  'rerror_rate', 'srv_rerror_rate',\n                                  'same_srv_rate', 'diff_srv_rate',\n                                  'srv_diff_host_rate', 'dst_host_count',\n                                  'dst_host_srv_count',\n                                  'dst_host_same_srv_rate',\n                                  'dst_host_diff_srv_rate', ...])],\n                  verbose_feature_names_out=False)",
+          "preprocessing__categorical": "Pipeline(steps=[('missing_values', SimpleImputer(strategy='most_frequent')),\n                ('one_hot_encoding',\n                 OneHotEncoder(handle_unknown='ignore', sparse_output=False))])",
+          "preprocessing__categorical__memory": null,
+          "preprocessing__categorical__missing_values": "SimpleImputer(strategy='most_frequent')",
+          "preprocessing__categorical__missing_values__add_indicator": false,
+          "preprocessing__categorical__missing_values__copy": true,
+          "preprocessing__categorical__missing_values__fill_value": null,
+          "preprocessing__categorical__missing_values__keep_empty_features": false,
+          "preprocessing__categorical__missing_values__missing_values": NaN,
+          "preprocessing__categorical__missing_values__strategy": "most_frequent",
+          "preprocessing__categorical__one_hot_encoding": "OneHotEncoder(handle_unknown='ignore', sparse_output=False)",
+          "preprocessing__categorical__one_hot_encoding__categories": "auto",
+          "preprocessing__categorical__one_hot_encoding__drop": null,
+          "preprocessing__categorical__one_hot_encoding__dtype": "<class 'numpy.float64'>",
+          "preprocessing__categorical__one_hot_encoding__feature_name_combiner": "concat",
+          "preprocessing__categorical__one_hot_encoding__handle_unknown": "ignore",
+          "preprocessing__categorical__one_hot_encoding__max_categories": null,
+          "preprocessing__categorical__one_hot_encoding__min_frequency": null,
+          "preprocessing__categorical__one_hot_encoding__sparse_output": false,
+          "preprocessing__categorical__steps": [
+            [
+              "missing_values",
+              "SimpleImputer(strategy='most_frequent')"
+            ],
+            [
+              "one_hot_encoding",
+              "OneHotEncoder(handle_unknown='ignore', sparse_output=False)"
+            ]
+          ],
+          "preprocessing__categorical__transform_input": null,
+          "preprocessing__categorical__verbose": false,
+          "preprocessing__n_jobs": null,
+          "preprocessing__numeric": "Pipeline(steps=[('missing_values', SimpleImputer(strategy='median'))])",
+          "preprocessing__numeric__memory": null,
+          "preprocessing__numeric__missing_values": "SimpleImputer(strategy='median')",
+          "preprocessing__numeric__missing_values__add_indicator": false,
+          "preprocessing__numeric__missing_values__copy": true,
+          "preprocessing__numeric__missing_values__fill_value": null,
+          "preprocessing__numeric__missing_values__keep_empty_features": false,
+          "preprocessing__numeric__missing_values__missing_values": NaN,
+          "preprocessing__numeric__missing_values__strategy": "median",
+          "preprocessing__numeric__steps": [
+            [
+              "missing_values",
+              "SimpleImputer(strategy='median')"
+            ]
+          ],
+          "preprocessing__numeric__transform_input": null,
+          "preprocessing__numeric__verbose": false,
+          "preprocessing__remainder": "drop",
+          "preprocessing__sparse_threshold": 0.0,
+          "preprocessing__transformer_weights": null,
+          "preprocessing__transformers": [
+            [
+              "categorical",
+              "Pipeline(steps=[('missing_values', SimpleImputer(strategy='most_frequent')),\n                ('one_hot_encoding',\n                 OneHotEncoder(handle_unknown='ignore', sparse_output=False))])",
+              [
+                "protocol_type",
+                "service",
+                "flag"
+              ]
+            ],
+            [
+              "numeric",
+              "Pipeline(steps=[('missing_values', SimpleImputer(strategy='median'))])",
+              [
+                "duration",
+                "src_bytes",
+                "dst_bytes",
+                "land",
+                "wrong_fragment",
+                "urgent",
+                "hot",
+                "num_failed_logins",
+                "logged_in",
+                "num_compromised",
+                "root_shell",
+                "su_attempted",
+                "num_root",
+                "num_file_creations",
+                "num_shells",
+                "num_access_files",
+                "is_guest_login",
+                "count",
+                "srv_count",
+                "serror_rate",
+                "srv_serror_rate",
+                "rerror_rate",
+                "srv_rerror_rate",
+                "same_srv_rate",
+                "diff_srv_rate",
+                "srv_diff_host_rate",
+                "dst_host_count",
+                "dst_host_srv_count",
+                "dst_host_same_srv_rate",
+                "dst_host_diff_srv_rate",
+                "dst_host_same_src_port_rate",
+                "dst_host_srv_diff_host_rate",
+                "dst_host_serror_rate",
+                "dst_host_srv_serror_rate",
+                "dst_host_rerror_rate",
+                "dst_host_srv_rerror_rate"
+              ]
+            ]
+          ],
+          "preprocessing__verbose": false,
+          "preprocessing__verbose_feature_names_out": false,
+          "steps": [
+            [
+              "preprocessing",
+              "ColumnTransformer(sparse_threshold=0.0,\n                  transformers=[('categorical',\n                                 Pipeline(steps=[('missing_values',\n                                                  SimpleImputer(strategy='most_frequent')),\n                                                 ('one_hot_encoding',\n                                                  OneHotEncoder(handle_unknown='ignore',\n                                                                sparse_output=False))]),\n                                 ['protocol_type', 'service', 'flag']),\n                                ('numeric',\n                                 Pipeline(steps=[('missing_values',\n                                                  SimpleImputer(strategy='median'))]),\n                                 ['durati...\n                                  'su_attempted', 'num_root',\n                                  'num_file_creations', 'num_shells',\n                                  'num_access_files', 'is_guest_login', 'count',\n                                  'srv_count', 'serror_rate', 'srv_serror_rate',\n                                  'rerror_rate', 'srv_rerror_rate',\n                                  'same_srv_rate', 'diff_srv_rate',\n                                  'srv_diff_host_rate', 'dst_host_count',\n                                  'dst_host_srv_count',\n                                  'dst_host_same_srv_rate',\n                                  'dst_host_diff_srv_rate', ...])],\n                  verbose_feature_names_out=False)"
+            ],
+            [
+              "classifier",
+              "GaussianNB()"
+            ]
+          ],
+          "transform_input": null,
+          "verbose": false
+        },
+        "knn": {
+          "classifier": "KNeighborsClassifier(n_jobs=-1)",
+          "classifier__algorithm": "auto",
+          "classifier__leaf_size": 30,
+          "classifier__metric": "minkowski",
+          "classifier__metric_params": null,
+          "classifier__n_jobs": -1,
+          "classifier__n_neighbors": 5,
+          "classifier__p": 2,
+          "classifier__weights": "uniform",
+          "memory": null,
+          "preprocessing": "ColumnTransformer(sparse_threshold=1.0,\n                  transformers=[('categorical',\n                                 Pipeline(steps=[('missing_values',\n                                                  SimpleImputer(strategy='most_frequent')),\n                                                 ('one_hot_encoding',\n                                                  OneHotEncoder(handle_unknown='ignore'))]),\n                                 ['protocol_type', 'service', 'flag']),\n                                ('numeric',\n                                 Pipeline(steps=[('missing_values',\n                                                  SimpleImputer(strategy='median')),\n                                                 ('scaling',\n                                                  StandardScaler())])...\n                                  'su_attempted', 'num_root',\n                                  'num_file_creations', 'num_shells',\n                                  'num_access_files', 'is_guest_login', 'count',\n                                  'srv_count', 'serror_rate', 'srv_serror_rate',\n                                  'rerror_rate', 'srv_rerror_rate',\n                                  'same_srv_rate', 'diff_srv_rate',\n                                  'srv_diff_host_rate', 'dst_host_count',\n                                  'dst_host_srv_count',\n                                  'dst_host_same_srv_rate',\n                                  'dst_host_diff_srv_rate', ...])],\n                  verbose_feature_names_out=False)",
+          "preprocessing__categorical": "Pipeline(steps=[('missing_values', SimpleImputer(strategy='most_frequent')),\n                ('one_hot_encoding', OneHotEncoder(handle_unknown='ignore'))])",
+          "preprocessing__categorical__memory": null,
+          "preprocessing__categorical__missing_values": "SimpleImputer(strategy='most_frequent')",
+          "preprocessing__categorical__missing_values__add_indicator": false,
+          "preprocessing__categorical__missing_values__copy": true,
+          "preprocessing__categorical__missing_values__fill_value": null,
+          "preprocessing__categorical__missing_values__keep_empty_features": false,
+          "preprocessing__categorical__missing_values__missing_values": NaN,
+          "preprocessing__categorical__missing_values__strategy": "most_frequent",
+          "preprocessing__categorical__one_hot_encoding": "OneHotEncoder(handle_unknown='ignore')",
+          "preprocessing__categorical__one_hot_encoding__categories": "auto",
+          "preprocessing__categorical__one_hot_encoding__drop": null,
+          "preprocessing__categorical__one_hot_encoding__dtype": "<class 'numpy.float64'>",
+          "preprocessing__categorical__one_hot_encoding__feature_name_combiner": "concat",
+          "preprocessing__categorical__one_hot_encoding__handle_unknown": "ignore",
+          "preprocessing__categorical__one_hot_encoding__max_categories": null,
+          "preprocessing__categorical__one_hot_encoding__min_frequency": null,
+          "preprocessing__categorical__one_hot_encoding__sparse_output": true,
+          "preprocessing__categorical__steps": [
+            [
+              "missing_values",
+              "SimpleImputer(strategy='most_frequent')"
+            ],
+            [
+              "one_hot_encoding",
+              "OneHotEncoder(handle_unknown='ignore')"
+            ]
+          ],
+          "preprocessing__categorical__transform_input": null,
+          "preprocessing__categorical__verbose": false,
+          "preprocessing__n_jobs": null,
+          "preprocessing__numeric": "Pipeline(steps=[('missing_values', SimpleImputer(strategy='median')),\n                ('scaling', StandardScaler())])",
+          "preprocessing__numeric__memory": null,
+          "preprocessing__numeric__missing_values": "SimpleImputer(strategy='median')",
+          "preprocessing__numeric__missing_values__add_indicator": false,
+          "preprocessing__numeric__missing_values__copy": true,
+          "preprocessing__numeric__missing_values__fill_value": null,
+          "preprocessing__numeric__missing_values__keep_empty_features": false,
+          "preprocessing__numeric__missing_values__missing_values": NaN,
+          "preprocessing__numeric__missing_values__strategy": "median",
+          "preprocessing__numeric__scaling": "StandardScaler()",
+          "preprocessing__numeric__scaling__copy": true,
+          "preprocessing__numeric__scaling__with_mean": true,
+          "preprocessing__numeric__scaling__with_std": true,
+          "preprocessing__numeric__steps": [
+            [
+              "missing_values",
+              "SimpleImputer(strategy='median')"
+            ],
+            [
+              "scaling",
+              "StandardScaler()"
+            ]
+          ],
+          "preprocessing__numeric__transform_input": null,
+          "preprocessing__numeric__verbose": false,
+          "preprocessing__remainder": "drop",
+          "preprocessing__sparse_threshold": 1.0,
+          "preprocessing__transformer_weights": null,
+          "preprocessing__transformers": [
+            [
+              "categorical",
+              "Pipeline(steps=[('missing_values', SimpleImputer(strategy='most_frequent')),\n                ('one_hot_encoding', OneHotEncoder(handle_unknown='ignore'))])",
+              [
+                "protocol_type",
+                "service",
+                "flag"
+              ]
+            ],
+            [
+              "numeric",
+              "Pipeline(steps=[('missing_values', SimpleImputer(strategy='median')),\n                ('scaling', StandardScaler())])",
+              [
+                "duration",
+                "src_bytes",
+                "dst_bytes",
+                "land",
+                "wrong_fragment",
+                "urgent",
+                "hot",
+                "num_failed_logins",
+                "logged_in",
+                "num_compromised",
+                "root_shell",
+                "su_attempted",
+                "num_root",
+                "num_file_creations",
+                "num_shells",
+                "num_access_files",
+                "is_guest_login",
+                "count",
+                "srv_count",
+                "serror_rate",
+                "srv_serror_rate",
+                "rerror_rate",
+                "srv_rerror_rate",
+                "same_srv_rate",
+                "diff_srv_rate",
+                "srv_diff_host_rate",
+                "dst_host_count",
+                "dst_host_srv_count",
+                "dst_host_same_srv_rate",
+                "dst_host_diff_srv_rate",
+                "dst_host_same_src_port_rate",
+                "dst_host_srv_diff_host_rate",
+                "dst_host_serror_rate",
+                "dst_host_srv_serror_rate",
+                "dst_host_rerror_rate",
+                "dst_host_srv_rerror_rate"
+              ]
+            ]
+          ],
+          "preprocessing__verbose": false,
+          "preprocessing__verbose_feature_names_out": false,
+          "steps": [
+            [
+              "preprocessing",
+              "ColumnTransformer(sparse_threshold=1.0,\n                  transformers=[('categorical',\n                                 Pipeline(steps=[('missing_values',\n                                                  SimpleImputer(strategy='most_frequent')),\n                                                 ('one_hot_encoding',\n                                                  OneHotEncoder(handle_unknown='ignore'))]),\n                                 ['protocol_type', 'service', 'flag']),\n                                ('numeric',\n                                 Pipeline(steps=[('missing_values',\n                                                  SimpleImputer(strategy='median')),\n                                                 ('scaling',\n                                                  StandardScaler())])...\n                                  'su_attempted', 'num_root',\n                                  'num_file_creations', 'num_shells',\n                                  'num_access_files', 'is_guest_login', 'count',\n                                  'srv_count', 'serror_rate', 'srv_serror_rate',\n                                  'rerror_rate', 'srv_rerror_rate',\n                                  'same_srv_rate', 'diff_srv_rate',\n                                  'srv_diff_host_rate', 'dst_host_count',\n                                  'dst_host_srv_count',\n                                  'dst_host_same_srv_rate',\n                                  'dst_host_diff_srv_rate', ...])],\n                  verbose_feature_names_out=False)"
+            ],
+            [
+              "classifier",
+              "KNeighborsClassifier(n_jobs=-1)"
+            ]
+          ],
+          "transform_input": null,
+          "verbose": false
+        },
+        "logistic_regression": {
+          "classifier": "LogisticRegression(max_iter=1000, random_state=42)",
+          "classifier__C": 1.0,
+          "classifier__class_weight": null,
+          "classifier__dual": false,
+          "classifier__fit_intercept": true,
+          "classifier__intercept_scaling": 1,
+          "classifier__l1_ratio": 0.0,
+          "classifier__max_iter": 1000,
+          "classifier__n_jobs": null,
+          "classifier__penalty": "deprecated",
+          "classifier__random_state": 42,
+          "classifier__solver": "lbfgs",
+          "classifier__tol": 0.0001,
+          "classifier__verbose": 0,
+          "classifier__warm_start": false,
+          "memory": null,
+          "preprocessing": "ColumnTransformer(sparse_threshold=1.0,\n                  transformers=[('categorical',\n                                 Pipeline(steps=[('missing_values',\n                                                  SimpleImputer(strategy='most_frequent')),\n                                                 ('one_hot_encoding',\n                                                  OneHotEncoder(handle_unknown='ignore'))]),\n                                 ['protocol_type', 'service', 'flag']),\n                                ('numeric',\n                                 Pipeline(steps=[('missing_values',\n                                                  SimpleImputer(strategy='median')),\n                                                 ('scaling',\n                                                  StandardScaler())])...\n                                  'su_attempted', 'num_root',\n                                  'num_file_creations', 'num_shells',\n                                  'num_access_files', 'is_guest_login', 'count',\n                                  'srv_count', 'serror_rate', 'srv_serror_rate',\n                                  'rerror_rate', 'srv_rerror_rate',\n                                  'same_srv_rate', 'diff_srv_rate',\n                                  'srv_diff_host_rate', 'dst_host_count',\n                                  'dst_host_srv_count',\n                                  'dst_host_same_srv_rate',\n                                  'dst_host_diff_srv_rate', ...])],\n                  verbose_feature_names_out=False)",
+          "preprocessing__categorical": "Pipeline(steps=[('missing_values', SimpleImputer(strategy='most_frequent')),\n                ('one_hot_encoding', OneHotEncoder(handle_unknown='ignore'))])",
+          "preprocessing__categorical__memory": null,
+          "preprocessing__categorical__missing_values": "SimpleImputer(strategy='most_frequent')",
+          "preprocessing__categorical__missing_values__add_indicator": false,
+          "preprocessing__categorical__missing_values__copy": true,
+          "preprocessing__categorical__missing_values__fill_value": null,
+          "preprocessing__categorical__missing_values__keep_empty_features": false,
+          "preprocessing__categorical__missing_values__missing_values": NaN,
+          "preprocessing__categorical__missing_values__strategy": "most_frequent",
+          "preprocessing__categorical__one_hot_encoding": "OneHotEncoder(handle_unknown='ignore')",
+          "preprocessing__categorical__one_hot_encoding__categories": "auto",
+          "preprocessing__categorical__one_hot_encoding__drop": null,
+          "preprocessing__categorical__one_hot_encoding__dtype": "<class 'numpy.float64'>",
+          "preprocessing__categorical__one_hot_encoding__feature_name_combiner": "concat",
+          "preprocessing__categorical__one_hot_encoding__handle_unknown": "ignore",
+          "preprocessing__categorical__one_hot_encoding__max_categories": null,
+          "preprocessing__categorical__one_hot_encoding__min_frequency": null,
+          "preprocessing__categorical__one_hot_encoding__sparse_output": true,
+          "preprocessing__categorical__steps": [
+            [
+              "missing_values",
+              "SimpleImputer(strategy='most_frequent')"
+            ],
+            [
+              "one_hot_encoding",
+              "OneHotEncoder(handle_unknown='ignore')"
+            ]
+          ],
+          "preprocessing__categorical__transform_input": null,
+          "preprocessing__categorical__verbose": false,
+          "preprocessing__n_jobs": null,
+          "preprocessing__numeric": "Pipeline(steps=[('missing_values', SimpleImputer(strategy='median')),\n                ('scaling', StandardScaler())])",
+          "preprocessing__numeric__memory": null,
+          "preprocessing__numeric__missing_values": "SimpleImputer(strategy='median')",
+          "preprocessing__numeric__missing_values__add_indicator": false,
+          "preprocessing__numeric__missing_values__copy": true,
+          "preprocessing__numeric__missing_values__fill_value": null,
+          "preprocessing__numeric__missing_values__keep_empty_features": false,
+          "preprocessing__numeric__missing_values__missing_values": NaN,
+          "preprocessing__numeric__missing_values__strategy": "median",
+          "preprocessing__numeric__scaling": "StandardScaler()",
+          "preprocessing__numeric__scaling__copy": true,
+          "preprocessing__numeric__scaling__with_mean": true,
+          "preprocessing__numeric__scaling__with_std": true,
+          "preprocessing__numeric__steps": [
+            [
+              "missing_values",
+              "SimpleImputer(strategy='median')"
+            ],
+            [
+              "scaling",
+              "StandardScaler()"
+            ]
+          ],
+          "preprocessing__numeric__transform_input": null,
+          "preprocessing__numeric__verbose": false,
+          "preprocessing__remainder": "drop",
+          "preprocessing__sparse_threshold": 1.0,
+          "preprocessing__transformer_weights": null,
+          "preprocessing__transformers": [
+            [
+              "categorical",
+              "Pipeline(steps=[('missing_values', SimpleImputer(strategy='most_frequent')),\n                ('one_hot_encoding', OneHotEncoder(handle_unknown='ignore'))])",
+              [
+                "protocol_type",
+                "service",
+                "flag"
+              ]
+            ],
+            [
+              "numeric",
+              "Pipeline(steps=[('missing_values', SimpleImputer(strategy='median')),\n                ('scaling', StandardScaler())])",
+              [
+                "duration",
+                "src_bytes",
+                "dst_bytes",
+                "land",
+                "wrong_fragment",
+                "urgent",
+                "hot",
+                "num_failed_logins",
+                "logged_in",
+                "num_compromised",
+                "root_shell",
+                "su_attempted",
+                "num_root",
+                "num_file_creations",
+                "num_shells",
+                "num_access_files",
+                "is_guest_login",
+                "count",
+                "srv_count",
+                "serror_rate",
+                "srv_serror_rate",
+                "rerror_rate",
+                "srv_rerror_rate",
+                "same_srv_rate",
+                "diff_srv_rate",
+                "srv_diff_host_rate",
+                "dst_host_count",
+                "dst_host_srv_count",
+                "dst_host_same_srv_rate",
+                "dst_host_diff_srv_rate",
+                "dst_host_same_src_port_rate",
+                "dst_host_srv_diff_host_rate",
+                "dst_host_serror_rate",
+                "dst_host_srv_serror_rate",
+                "dst_host_rerror_rate",
+                "dst_host_srv_rerror_rate"
+              ]
+            ]
+          ],
+          "preprocessing__verbose": false,
+          "preprocessing__verbose_feature_names_out": false,
+          "steps": [
+            [
+              "preprocessing",
+              "ColumnTransformer(sparse_threshold=1.0,\n                  transformers=[('categorical',\n                                 Pipeline(steps=[('missing_values',\n                                                  SimpleImputer(strategy='most_frequent')),\n                                                 ('one_hot_encoding',\n                                                  OneHotEncoder(handle_unknown='ignore'))]),\n                                 ['protocol_type', 'service', 'flag']),\n                                ('numeric',\n                                 Pipeline(steps=[('missing_values',\n                                                  SimpleImputer(strategy='median')),\n                                                 ('scaling',\n                                                  StandardScaler())])...\n                                  'su_attempted', 'num_root',\n                                  'num_file_creations', 'num_shells',\n                                  'num_access_files', 'is_guest_login', 'count',\n                                  'srv_count', 'serror_rate', 'srv_serror_rate',\n                                  'rerror_rate', 'srv_rerror_rate',\n                                  'same_srv_rate', 'diff_srv_rate',\n                                  'srv_diff_host_rate', 'dst_host_count',\n                                  'dst_host_srv_count',\n                                  'dst_host_same_srv_rate',\n                                  'dst_host_diff_srv_rate', ...])],\n                  verbose_feature_names_out=False)"
+            ],
+            [
+              "classifier",
+              "LogisticRegression(max_iter=1000, random_state=42)"
+            ]
+          ],
+          "transform_input": null,
+          "verbose": false
+        },
+        "mlp": {
+          "classifier": "MLPClassifier(random_state=42)",
+          "classifier__activation": "relu",
+          "classifier__alpha": 0.0001,
+          "classifier__batch_size": "auto",
+          "classifier__beta_1": 0.9,
+          "classifier__beta_2": 0.999,
+          "classifier__early_stopping": false,
+          "classifier__epsilon": 1e-08,
+          "classifier__hidden_layer_sizes": [
+            100
+          ],
+          "classifier__learning_rate": "constant",
+          "classifier__learning_rate_init": 0.001,
+          "classifier__max_fun": 15000,
+          "classifier__max_iter": 200,
+          "classifier__momentum": 0.9,
+          "classifier__n_iter_no_change": 10,
+          "classifier__nesterovs_momentum": true,
+          "classifier__power_t": 0.5,
+          "classifier__random_state": 42,
+          "classifier__shuffle": true,
+          "classifier__solver": "adam",
+          "classifier__tol": 0.0001,
+          "classifier__validation_fraction": 0.1,
+          "classifier__verbose": false,
+          "classifier__warm_start": false,
+          "memory": null,
+          "preprocessing": "ColumnTransformer(sparse_threshold=1.0,\n                  transformers=[('categorical',\n                                 Pipeline(steps=[('missing_values',\n                                                  SimpleImputer(strategy='most_frequent')),\n                                                 ('one_hot_encoding',\n                                                  OneHotEncoder(handle_unknown='ignore'))]),\n                                 ['protocol_type', 'service', 'flag']),\n                                ('numeric',\n                                 Pipeline(steps=[('missing_values',\n                                                  SimpleImputer(strategy='median')),\n                                                 ('scaling',\n                                                  StandardScaler())])...\n                                  'su_attempted', 'num_root',\n                                  'num_file_creations', 'num_shells',\n                                  'num_access_files', 'is_guest_login', 'count',\n                                  'srv_count', 'serror_rate', 'srv_serror_rate',\n                                  'rerror_rate', 'srv_rerror_rate',\n                                  'same_srv_rate', 'diff_srv_rate',\n                                  'srv_diff_host_rate', 'dst_host_count',\n                                  'dst_host_srv_count',\n                                  'dst_host_same_srv_rate',\n                                  'dst_host_diff_srv_rate', ...])],\n                  verbose_feature_names_out=False)",
+          "preprocessing__categorical": "Pipeline(steps=[('missing_values', SimpleImputer(strategy='most_frequent')),\n                ('one_hot_encoding', OneHotEncoder(handle_unknown='ignore'))])",
+          "preprocessing__categorical__memory": null,
+          "preprocessing__categorical__missing_values": "SimpleImputer(strategy='most_frequent')",
+          "preprocessing__categorical__missing_values__add_indicator": false,
+          "preprocessing__categorical__missing_values__copy": true,
+          "preprocessing__categorical__missing_values__fill_value": null,
+          "preprocessing__categorical__missing_values__keep_empty_features": false,
+          "preprocessing__categorical__missing_values__missing_values": NaN,
+          "preprocessing__categorical__missing_values__strategy": "most_frequent",
+          "preprocessing__categorical__one_hot_encoding": "OneHotEncoder(handle_unknown='ignore')",
+          "preprocessing__categorical__one_hot_encoding__categories": "auto",
+          "preprocessing__categorical__one_hot_encoding__drop": null,
+          "preprocessing__categorical__one_hot_encoding__dtype": "<class 'numpy.float64'>",
+          "preprocessing__categorical__one_hot_encoding__feature_name_combiner": "concat",
+          "preprocessing__categorical__one_hot_encoding__handle_unknown": "ignore",
+          "preprocessing__categorical__one_hot_encoding__max_categories": null,
+          "preprocessing__categorical__one_hot_encoding__min_frequency": null,
+          "preprocessing__categorical__one_hot_encoding__sparse_output": true,
+          "preprocessing__categorical__steps": [
+            [
+              "missing_values",
+              "SimpleImputer(strategy='most_frequent')"
+            ],
+            [
+              "one_hot_encoding",
+              "OneHotEncoder(handle_unknown='ignore')"
+            ]
+          ],
+          "preprocessing__categorical__transform_input": null,
+          "preprocessing__categorical__verbose": false,
+          "preprocessing__n_jobs": null,
+          "preprocessing__numeric": "Pipeline(steps=[('missing_values', SimpleImputer(strategy='median')),\n                ('scaling', StandardScaler())])",
+          "preprocessing__numeric__memory": null,
+          "preprocessing__numeric__missing_values": "SimpleImputer(strategy='median')",
+          "preprocessing__numeric__missing_values__add_indicator": false,
+          "preprocessing__numeric__missing_values__copy": true,
+          "preprocessing__numeric__missing_values__fill_value": null,
+          "preprocessing__numeric__missing_values__keep_empty_features": false,
+          "preprocessing__numeric__missing_values__missing_values": NaN,
+          "preprocessing__numeric__missing_values__strategy": "median",
+          "preprocessing__numeric__scaling": "StandardScaler()",
+          "preprocessing__numeric__scaling__copy": true,
+          "preprocessing__numeric__scaling__with_mean": true,
+          "preprocessing__numeric__scaling__with_std": true,
+          "preprocessing__numeric__steps": [
+            [
+              "missing_values",
+              "SimpleImputer(strategy='median')"
+            ],
+            [
+              "scaling",
+              "StandardScaler()"
+            ]
+          ],
+          "preprocessing__numeric__transform_input": null,
+          "preprocessing__numeric__verbose": false,
+          "preprocessing__remainder": "drop",
+          "preprocessing__sparse_threshold": 1.0,
+          "preprocessing__transformer_weights": null,
+          "preprocessing__transformers": [
+            [
+              "categorical",
+              "Pipeline(steps=[('missing_values', SimpleImputer(strategy='most_frequent')),\n                ('one_hot_encoding', OneHotEncoder(handle_unknown='ignore'))])",
+              [
+                "protocol_type",
+                "service",
+                "flag"
+              ]
+            ],
+            [
+              "numeric",
+              "Pipeline(steps=[('missing_values', SimpleImputer(strategy='median')),\n                ('scaling', StandardScaler())])",
+              [
+                "duration",
+                "src_bytes",
+                "dst_bytes",
+                "land",
+                "wrong_fragment",
+                "urgent",
+                "hot",
+                "num_failed_logins",
+                "logged_in",
+                "num_compromised",
+                "root_shell",
+                "su_attempted",
+                "num_root",
+                "num_file_creations",
+                "num_shells",
+                "num_access_files",
+                "is_guest_login",
+                "count",
+                "srv_count",
+                "serror_rate",
+                "srv_serror_rate",
+                "rerror_rate",
+                "srv_rerror_rate",
+                "same_srv_rate",
+                "diff_srv_rate",
+                "srv_diff_host_rate",
+                "dst_host_count",
+                "dst_host_srv_count",
+                "dst_host_same_srv_rate",
+                "dst_host_diff_srv_rate",
+                "dst_host_same_src_port_rate",
+                "dst_host_srv_diff_host_rate",
+                "dst_host_serror_rate",
+                "dst_host_srv_serror_rate",
+                "dst_host_rerror_rate",
+                "dst_host_srv_rerror_rate"
+              ]
+            ]
+          ],
+          "preprocessing__verbose": false,
+          "preprocessing__verbose_feature_names_out": false,
+          "steps": [
+            [
+              "preprocessing",
+              "ColumnTransformer(sparse_threshold=1.0,\n                  transformers=[('categorical',\n                                 Pipeline(steps=[('missing_values',\n                                                  SimpleImputer(strategy='most_frequent')),\n                                                 ('one_hot_encoding',\n                                                  OneHotEncoder(handle_unknown='ignore'))]),\n                                 ['protocol_type', 'service', 'flag']),\n                                ('numeric',\n                                 Pipeline(steps=[('missing_values',\n                                                  SimpleImputer(strategy='median')),\n                                                 ('scaling',\n                                                  StandardScaler())])...\n                                  'su_attempted', 'num_root',\n                                  'num_file_creations', 'num_shells',\n                                  'num_access_files', 'is_guest_login', 'count',\n                                  'srv_count', 'serror_rate', 'srv_serror_rate',\n                                  'rerror_rate', 'srv_rerror_rate',\n                                  'same_srv_rate', 'diff_srv_rate',\n                                  'srv_diff_host_rate', 'dst_host_count',\n                                  'dst_host_srv_count',\n                                  'dst_host_same_srv_rate',\n                                  'dst_host_diff_srv_rate', ...])],\n                  verbose_feature_names_out=False)"
+            ],
+            [
+              "classifier",
+              "MLPClassifier(random_state=42)"
+            ]
+          ],
+          "transform_input": null,
+          "verbose": false
+        },
+        "random_forest": {
+          "classifier": "RandomForestClassifier(random_state=42)",
+          "classifier__bootstrap": true,
+          "classifier__ccp_alpha": 0.0,
+          "classifier__class_weight": null,
+          "classifier__criterion": "gini",
+          "classifier__max_depth": null,
+          "classifier__max_features": "sqrt",
+          "classifier__max_leaf_nodes": null,
+          "classifier__max_samples": null,
+          "classifier__min_impurity_decrease": 0.0,
+          "classifier__min_samples_leaf": 1,
+          "classifier__min_samples_split": 2,
+          "classifier__min_weight_fraction_leaf": 0.0,
+          "classifier__monotonic_cst": null,
+          "classifier__n_estimators": 100,
+          "classifier__n_jobs": null,
+          "classifier__oob_score": false,
+          "classifier__random_state": 42,
+          "classifier__verbose": 0,
+          "classifier__warm_start": false,
+          "memory": null,
+          "preprocessing": "ColumnTransformer(sparse_threshold=1.0,\n                  transformers=[('categorical',\n                                 Pipeline(steps=[('missing_values',\n                                                  SimpleImputer(strategy='most_frequent')),\n                                                 ('one_hot_encoding',\n                                                  OneHotEncoder(handle_unknown='ignore'))]),\n                                 ['protocol_type', 'service', 'flag']),\n                                ('numeric',\n                                 Pipeline(steps=[('missing_values',\n                                                  SimpleImputer(strategy='median'))]),\n                                 ['duration', 'src_bytes', 'dst...\n                                  'su_attempted', 'num_root',\n                                  'num_file_creations', 'num_shells',\n                                  'num_access_files', 'is_guest_login', 'count',\n                                  'srv_count', 'serror_rate', 'srv_serror_rate',\n                                  'rerror_rate', 'srv_rerror_rate',\n                                  'same_srv_rate', 'diff_srv_rate',\n                                  'srv_diff_host_rate', 'dst_host_count',\n                                  'dst_host_srv_count',\n                                  'dst_host_same_srv_rate',\n                                  'dst_host_diff_srv_rate', ...])],\n                  verbose_feature_names_out=False)",
+          "preprocessing__categorical": "Pipeline(steps=[('missing_values', SimpleImputer(strategy='most_frequent')),\n                ('one_hot_encoding', OneHotEncoder(handle_unknown='ignore'))])",
+          "preprocessing__categorical__memory": null,
+          "preprocessing__categorical__missing_values": "SimpleImputer(strategy='most_frequent')",
+          "preprocessing__categorical__missing_values__add_indicator": false,
+          "preprocessing__categorical__missing_values__copy": true,
+          "preprocessing__categorical__missing_values__fill_value": null,
+          "preprocessing__categorical__missing_values__keep_empty_features": false,
+          "preprocessing__categorical__missing_values__missing_values": NaN,
+          "preprocessing__categorical__missing_values__strategy": "most_frequent",
+          "preprocessing__categorical__one_hot_encoding": "OneHotEncoder(handle_unknown='ignore')",
+          "preprocessing__categorical__one_hot_encoding__categories": "auto",
+          "preprocessing__categorical__one_hot_encoding__drop": null,
+          "preprocessing__categorical__one_hot_encoding__dtype": "<class 'numpy.float64'>",
+          "preprocessing__categorical__one_hot_encoding__feature_name_combiner": "concat",
+          "preprocessing__categorical__one_hot_encoding__handle_unknown": "ignore",
+          "preprocessing__categorical__one_hot_encoding__max_categories": null,
+          "preprocessing__categorical__one_hot_encoding__min_frequency": null,
+          "preprocessing__categorical__one_hot_encoding__sparse_output": true,
+          "preprocessing__categorical__steps": [
+            [
+              "missing_values",
+              "SimpleImputer(strategy='most_frequent')"
+            ],
+            [
+              "one_hot_encoding",
+              "OneHotEncoder(handle_unknown='ignore')"
+            ]
+          ],
+          "preprocessing__categorical__transform_input": null,
+          "preprocessing__categorical__verbose": false,
+          "preprocessing__n_jobs": null,
+          "preprocessing__numeric": "Pipeline(steps=[('missing_values', SimpleImputer(strategy='median'))])",
+          "preprocessing__numeric__memory": null,
+          "preprocessing__numeric__missing_values": "SimpleImputer(strategy='median')",
+          "preprocessing__numeric__missing_values__add_indicator": false,
+          "preprocessing__numeric__missing_values__copy": true,
+          "preprocessing__numeric__missing_values__fill_value": null,
+          "preprocessing__numeric__missing_values__keep_empty_features": false,
+          "preprocessing__numeric__missing_values__missing_values": NaN,
+          "preprocessing__numeric__missing_values__strategy": "median",
+          "preprocessing__numeric__steps": [
+            [
+              "missing_values",
+              "SimpleImputer(strategy='median')"
+            ]
+          ],
+          "preprocessing__numeric__transform_input": null,
+          "preprocessing__numeric__verbose": false,
+          "preprocessing__remainder": "drop",
+          "preprocessing__sparse_threshold": 1.0,
+          "preprocessing__transformer_weights": null,
+          "preprocessing__transformers": [
+            [
+              "categorical",
+              "Pipeline(steps=[('missing_values', SimpleImputer(strategy='most_frequent')),\n                ('one_hot_encoding', OneHotEncoder(handle_unknown='ignore'))])",
+              [
+                "protocol_type",
+                "service",
+                "flag"
+              ]
+            ],
+            [
+              "numeric",
+              "Pipeline(steps=[('missing_values', SimpleImputer(strategy='median'))])",
+              [
+                "duration",
+                "src_bytes",
+                "dst_bytes",
+                "land",
+                "wrong_fragment",
+                "urgent",
+                "hot",
+                "num_failed_logins",
+                "logged_in",
+                "num_compromised",
+                "root_shell",
+                "su_attempted",
+                "num_root",
+                "num_file_creations",
+                "num_shells",
+                "num_access_files",
+                "is_guest_login",
+                "count",
+                "srv_count",
+                "serror_rate",
+                "srv_serror_rate",
+                "rerror_rate",
+                "srv_rerror_rate",
+                "same_srv_rate",
+                "diff_srv_rate",
+                "srv_diff_host_rate",
+                "dst_host_count",
+                "dst_host_srv_count",
+                "dst_host_same_srv_rate",
+                "dst_host_diff_srv_rate",
+                "dst_host_same_src_port_rate",
+                "dst_host_srv_diff_host_rate",
+                "dst_host_serror_rate",
+                "dst_host_srv_serror_rate",
+                "dst_host_rerror_rate",
+                "dst_host_srv_rerror_rate"
+              ]
+            ]
+          ],
+          "preprocessing__verbose": false,
+          "preprocessing__verbose_feature_names_out": false,
+          "steps": [
+            [
+              "preprocessing",
+              "ColumnTransformer(sparse_threshold=1.0,\n                  transformers=[('categorical',\n                                 Pipeline(steps=[('missing_values',\n                                                  SimpleImputer(strategy='most_frequent')),\n                                                 ('one_hot_encoding',\n                                                  OneHotEncoder(handle_unknown='ignore'))]),\n                                 ['protocol_type', 'service', 'flag']),\n                                ('numeric',\n                                 Pipeline(steps=[('missing_values',\n                                                  SimpleImputer(strategy='median'))]),\n                                 ['duration', 'src_bytes', 'dst...\n                                  'su_attempted', 'num_root',\n                                  'num_file_creations', 'num_shells',\n                                  'num_access_files', 'is_guest_login', 'count',\n                                  'srv_count', 'serror_rate', 'srv_serror_rate',\n                                  'rerror_rate', 'srv_rerror_rate',\n                                  'same_srv_rate', 'diff_srv_rate',\n                                  'srv_diff_host_rate', 'dst_host_count',\n                                  'dst_host_srv_count',\n                                  'dst_host_same_srv_rate',\n                                  'dst_host_diff_srv_rate', ...])],\n                  verbose_feature_names_out=False)"
+            ],
+            [
+              "classifier",
+              "RandomForestClassifier(random_state=42)"
+            ]
+          ],
+          "transform_input": null,
+          "verbose": false
+        }
+      }
+    }
+  },
+  "outputs": {
+    "fold_results.csv": {
+      "size_bytes": 9626,
+      "sha256": "FAE901D6699504871AD8DBCBEEC1CD4C1950E2864FAF1344658E95549B42D040"
+    },
+    "model_summary.csv": {
+      "size_bytes": 4680,
+      "sha256": "FBB6C3187E0F1C3FF0602C0A9BD4653622622038705ECC50C8D2E0D038690430"
+    }
+  }
+}
