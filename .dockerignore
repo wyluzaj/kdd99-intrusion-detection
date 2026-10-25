@@ -1,0 +1,15 @@
+.git
+.github
+.idea
+.pytest_cache
+.pytest-tmp
+.ruff_cache
+.venv
+artifacts
+data
+frontend/dist
+frontend/node_modules
+reports/generated
+**/__pycache__
+*.joblib
+*.pyc

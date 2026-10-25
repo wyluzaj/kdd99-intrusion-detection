@@ -111,6 +111,9 @@ opisano w [`docs/api.md`](docs/api.md).
 Uruchomienie i obsługę docelowej konsoli React opisano w
 [`docs/frontend.md`](docs/frontend.md).
 
+Uruchomienie kompletnej aplikacji React + FastAPI za pomocą Docker Compose
+opisano w [`docs/docker.md`](docs/docker.md).
+
 ## Konwencja pracy z Git
 
 Każda funkcjonalność powstaje na osobnej gałęzi. Stosowane prefiksy:
