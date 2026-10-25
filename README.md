@@ -1,5 +1,7 @@
 # KDD99 Intrusion Detection
 
+[![Kontrola jakości](https://github.com/wyluzaj/kdd99-intrusion-detection/actions/workflows/ci.yml/badge.svg)](https://github.com/wyluzaj/kdd99-intrusion-detection/actions/workflows/ci.yml)
+
 Projekt pracy inżynierskiej poświęcony porównaniu metod uczenia maszynowego
 oraz przygotowaniu aplikacji klasyfikującej ruch sieciowy na podstawie zbioru
 KDD Cup 1999.
@@ -63,6 +65,10 @@ Automatyczne formatowanie kodu można uruchomić poleceniem:
 ```powershell
 ruff format .
 ```
+
+Te same kontrole są automatycznie uruchamiane w GitHub Actions dla każdego
+pull requestu kierowanego do gałęzi `main`. Pipeline dodatkowo testuje i buduje
+frontend oraz sprawdza budowę obu obrazów Docker.
 
 ## Dane
 
