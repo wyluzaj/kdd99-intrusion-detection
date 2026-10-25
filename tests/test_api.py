@@ -224,3 +224,24 @@ def test_serves_and_caches_demo_scenario(client: TestClient, monkeypatch) -> Non
     assert first.json() == payload
     assert second.json() == payload
     prepare.assert_called_once()
+
+
+def test_reports_missing_demo_data_as_unavailable(
+    client: TestClient,
+    monkeypatch,
+) -> None:
+    """Brak lokalnych zbiorów powinien dawać czytelną odpowiedź HTTP 503."""
+    monkeypatch.setattr(
+        "ids_kdd99.api.prepare_demo_payload",
+        Mock(side_effect=FileNotFoundError("brak pliku")),
+    )
+
+    response = client.get("/api/v1/demo")
+
+    assert response.status_code == 503
+    assert response.json() == {
+        "detail": (
+            "Dane demonstracyjne są niedostępne. "
+            "Sprawdź konfigurację IDS_TRAINING_PATH i IDS_TEST_PATH."
+        )
+    }

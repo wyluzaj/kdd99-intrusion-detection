@@ -1,0 +1,64 @@
+# Scenariusz demonstracji aplikacji
+
+Poniższy przebieg pozwala w około pięć minut pokazać kompletny rezultat części
+aplikacyjnej pracy: uruchomienie dwóch usług, identyfikację modelu, monitoring,
+wykrycie incydentu i ocenę wyników.
+
+## Przygotowanie przed prezentacją
+
+W lokalnych katalogach muszą znajdować się model i zbiory wymienione w
+[`docker.md`](docker.md). Docker Desktop powinien być uruchomiony. W katalogu
+projektu należy wykonać:
+
+```powershell
+docker compose up --build --detach
+docker compose ps
+```
+
+Obie usługi powinny uzyskać status `healthy`. Następnie należy otworzyć
+<http://127.0.0.1:8080>.
+
+## Przebieg prezentacji
+
+1. **Architektura.** Wyjaśnić, że React prezentuje konsolę operatora, Nginx
+   serwuje frontend i przekazuje żądania, a FastAPI korzysta z wcześniej
+   wytrenowanego pipeline'u Random Forest. Aplikacja nie trenuje modelu.
+2. **Identyfikacja modelu.** W widoku „Model i jakość” pokazać wersję modelu,
+   skrót artefaktu, 41 cech wejściowych i 39 cech używanych przez model.
+3. **Ruch normalny.** Wrócić do monitoringu i wskazać, że każdy punkt wykresu
+   odpowiada partii 50 rekordów, a linia przerywana oznacza próg 25% alarmów.
+4. **Incydent Probe.** Po około 17 sekundach scenariusza pokazać wzrost ponad
+   próg, aktywny incydent, pewność oraz zalecane działanie.
+5. **Obsługa incydentu.** W rejestrze potwierdzić incydent, a po zakończeniu
+   epizodu zmienić jego status na zamknięty.
+6. **Incydent DoS.** Pokazać drugi, dłuższy epizod oraz różnicę priorytetu i
+   liczby zdarzeń.
+7. **Ocena.** Wyjaśnić, że metryki w interfejsie dotyczą 4900 rekordów
+   demonstracji, natomiast oficjalna ocena pracy została wykonana na pełnym,
+   oczyszczonym zbiorze `corrected` i jest zapisana w raportach.
+
+Przyciski „Wstrzymaj” i „Wznów” pozwalają zatrzymać scenariusz podczas
+omawiania widoku. „Uruchom od nowa” przywraca powtarzalny stan początkowy.
+
+## Najważniejsze zastrzeżenie
+
+KDD99 nie zawiera adresów IP ani rzeczywistych znaczników czasu. Demonstracja
+odtwarza cechy połączeń ze zbioru testowego i pokazuje proces klasyfikacji oraz
+obsługi incydentu. Nie należy przedstawiać jej jako narzędzia przechwytującego
+bieżące pakiety lub blokującego źródło ataku.
+
+## Diagnostyka
+
+Jeżeli interfejs zgłosi brak danych demonstracyjnych, należy sprawdzić pliki w
+`data/raw/` i wartości `IDS_TRAINING_PATH` oraz `IDS_TEST_PATH`. Stan modelu
+można sprawdzić pod <http://127.0.0.1:8001/api/v1/model>, a logi poleceniem:
+
+```powershell
+docker compose logs --tail 100
+```
+
+Po prezentacji usługi można zatrzymać poleceniem:
+
+```powershell
+docker compose down
+```
