@@ -17,6 +17,10 @@ from sklearn.model_selection import StratifiedKFold, cross_validate
 
 from ids_kdd99.data import AttackClass
 from ids_kdd99.models import RANDOM_STATE
+from ids_kdd99.reproducibility import (
+    validate_experiment_manifest,
+    write_experiment_manifest,
+)
 
 N_SPLITS = 5
 CLASS_LABELS = tuple(attack_class.value for attack_class in AttackClass)
@@ -143,6 +147,7 @@ def evaluate_models(
     output_directory: str | Path | None = None,
     n_jobs: int = 1,
     resume: bool = True,
+    experiment_metadata: dict[str, object] | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Oceń modele kolejno i opcjonalnie zapisuj wyniki cząstkowe.
 
@@ -150,7 +155,11 @@ def evaluate_models(
     Po każdym foldzie pliki wynikowe są nadpisywane kompletnym stanem bieżącym,
     dzięki czemu zakończone obliczenia pozostają dostępne po przerwaniu procesu.
     """
-    completed_results = _load_existing_results(output_directory, resume=resume)
+    completed_results = _load_existing_results(
+        output_directory,
+        resume=resume,
+        experiment_metadata=experiment_metadata,
+    )
     validator = build_cross_validator()
     scoring = build_scoring()
     splits = list(validator.split(features, target))
@@ -179,7 +188,12 @@ def evaluate_models(
             fold_results = pd.concat(completed_results, ignore_index=True)
             summary = summarize_results(fold_results)
             if output_directory is not None:
-                save_results(fold_results, summary, output_directory)
+                save_results(
+                    fold_results,
+                    summary,
+                    output_directory,
+                    experiment_metadata=experiment_metadata,
+                )
             print(f"Zakończono fold: {fold_number}/{N_SPLITS}", flush=True)
         print(f"Zakończono ocenę modelu: {model_name}", flush=True)
 
@@ -194,12 +208,20 @@ def save_results(
     fold_results: pd.DataFrame,
     summary: pd.DataFrame,
     output_directory: str | Path,
+    *,
+    experiment_metadata: dict[str, object] | None = None,
 ) -> None:
     """Zapisz wyniki foldów oraz ranking w plikach CSV."""
     destination = Path(output_directory)
     destination.mkdir(parents=True, exist_ok=True)
     fold_results.to_csv(destination / "fold_results.csv", index=False)
     summary.to_csv(destination / "model_summary.csv", index=False)
+    if experiment_metadata is not None:
+        write_experiment_manifest(
+            destination,
+            experiment_metadata,
+            output_files=("fold_results.csv", "model_summary.csv"),
+        )
 
 
 def _validate_fold_results(fold_results: pd.DataFrame) -> None:
@@ -269,6 +291,7 @@ def _load_existing_results(
     output_directory: str | Path | None,
     *,
     resume: bool,
+    experiment_metadata: dict[str, object] | None,
 ) -> list[pd.DataFrame]:
     """Wczytaj wyniki foldów z poprzedniego uruchomienia."""
     if output_directory is None or not resume:
@@ -276,6 +299,8 @@ def _load_existing_results(
     results_path = Path(output_directory) / "fold_results.csv"
     if not results_path.is_file():
         return []
+    if experiment_metadata is not None:
+        validate_experiment_manifest(output_directory, experiment_metadata)
 
     existing = pd.read_csv(results_path)
     _validate_fold_results(existing)

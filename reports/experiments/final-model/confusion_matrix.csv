@@ -1,0 +1,6 @@
+,predicted_Normal,predicted_DoS,predicted_Probe,predicted_R2L,predicted_U2R
+actual_Normal,47247,47,186,2,2
+actual_DoS,1301,15448,30,0,0
+actual_Probe,844,177,1576,0,0
+actual_R2L,2540,0,1,340,3
+actual_U2R,189,0,11,5,10

@@ -3,9 +3,11 @@
 from pathlib import Path
 
 import pandas as pd
+import pytest
 
 from ids_kdd99.evaluation import evaluate_models, save_results, summarize_results
 from ids_kdd99.models import build_model_pipelines
+from ids_kdd99.reproducibility import ExperimentMismatchError
 
 
 def _make_multiclass_sample() -> tuple[pd.DataFrame, pd.Series]:
@@ -96,3 +98,26 @@ def test_resumes_partially_completed_model(tmp_path: Path) -> None:
 
     assert len(resumed_folds) == 5
     assert set(resumed_folds["fold"]) == {1, 2, 3, 4, 5}
+
+
+def test_rejects_resume_for_different_experiment(tmp_path: Path) -> None:
+    """Runner nie powinien wykorzystywać wyników innej konfiguracji."""
+    features, target = _make_multiclass_sample()
+    tree = build_model_pipelines(features.columns)["decision_tree"]
+    pipelines = {"decision_tree": tree}
+    evaluate_models(
+        pipelines,
+        features,
+        target,
+        output_directory=tmp_path,
+        experiment_metadata={"configuration": "first"},
+    )
+
+    with pytest.raises(ExperimentMismatchError, match="innej konfiguracji"):
+        evaluate_models(
+            pipelines,
+            features,
+            target,
+            output_directory=tmp_path,
+            experiment_metadata={"configuration": "second"},
+        )

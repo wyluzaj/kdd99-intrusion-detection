@@ -29,6 +29,11 @@ Program tworzy dwa pliki:
 Pliki są aktualizowane po zakończeniu każdego foldu. Pozwala to zachować
 ukończone wyniki, jeżeli długi eksperyment zostanie przerwany.
 
+Program zapisuje również `manifest.json` z sumą kontrolną danych, wersją kodu,
+środowiskiem, konfiguracją i sumami plików wynikowych. Wznowienie zostanie
+odrzucone, jeżeli którykolwiek z tych elementów nie odpowiada zapisanym
+wynikom. W takim przypadku należy użyć opcji `--restart`.
+
 Ponowne uruchomienie tego samego polecenia wczytuje plik `fold_results.csv`
 i pomija wszystkie zapisane foldy. Opcja `--restart` wymusza obliczenie
 wskazanych modeli od początku.
@@ -60,4 +65,7 @@ kdd99-compare --models decision_tree gaussian_naive_bayes
 ```
 
 Pełne wyniki badania muszą jednak obejmować wszystkie sześć algorytmów.
+
+Końcowy, przeznaczony do publikacji przebieg opisano w
+[`reproducibility.md`](reproducibility.md).
 

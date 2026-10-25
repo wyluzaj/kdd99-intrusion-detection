@@ -1,12 +1,14 @@
 """Polecenia uruchamiające eksperymenty projektu."""
 
 import argparse
+from dataclasses import asdict
 from pathlib import Path
 
 from ids_kdd99.data import fit_cleaning_plan, load_kdd_dataset
-from ids_kdd99.evaluation import evaluate_models
-from ids_kdd99.models import build_model_pipelines
+from ids_kdd99.evaluation import N_SPLITS, evaluate_models
+from ids_kdd99.models import RANDOM_STATE, build_model_pipelines
 from ids_kdd99.preprocessing import split_features_and_target
+from ids_kdd99.reproducibility import build_experiment_metadata
 
 DEFAULT_TRAINING_DATA = Path("data/raw/kddcup.data_10_percent_corrected")
 DEFAULT_OUTPUT_DIRECTORY = Path("artifacts/experiments/model-comparison")
@@ -21,6 +23,25 @@ def main() -> None:
     pipelines = build_model_pipelines(features.columns)
     if arguments.models:
         pipelines = {name: pipelines[name] for name in arguments.models}
+    experiment_metadata = build_experiment_metadata(
+        "model-comparison",
+        input_files={"training_data": arguments.training_data},
+        configuration={
+            "cleaning_report": asdict(cleaning_report),
+            "feature_columns": list(features.columns),
+            "class_distribution": target.value_counts().sort_index().to_dict(),
+            "cross_validation": {
+                "type": "StratifiedKFold",
+                "n_splits": N_SPLITS,
+                "shuffle": True,
+                "random_state": RANDOM_STATE,
+            },
+            "models": {
+                name: pipeline.get_params(deep=True)
+                for name, pipeline in pipelines.items()
+            },
+        },
+    )
 
     print(f"Rekordy przed czyszczeniem: {cleaning_report.input_rows}")
     print(f"Rekordy po czyszczeniu: {cleaning_report.output_rows}")
@@ -32,6 +53,7 @@ def main() -> None:
         output_directory=arguments.output_directory,
         n_jobs=arguments.n_jobs,
         resume=not arguments.restart,
+        experiment_metadata=experiment_metadata,
     )
     columns = ["rank", "model", "macro_f1_mean", "macro_f1_std"]
     print(summary.loc[:, columns].to_string(index=False))

@@ -2,7 +2,7 @@
 
 ## Warunki eksperymentu
 
-Eksperyment wykonano 12 października 2026 roku na oczyszczonym zbiorze
+Eksperyment końcowy wykonano 25 października 2026 roku na oczyszczonym zbiorze
 `kddcup.data_10_percent_corrected`. Plik wejściowy miał sumę SHA-256:
 
 ```text
@@ -52,12 +52,12 @@ modelu za dobry.
 
 | Model | Średni trening foldu [s] | Średnia ocena foldu [s] |
 |---|---:|---:|
-| Random Forest | 30,00 | 2,88 |
-| MLP | 200,74 | 2,51 |
-| k-NN | 1,83 | 323,60 |
-| Decision Tree | 2,40 | 1,99 |
-| Logistic Regression | 20,01 | 2,50 |
-| Gaussian Naive Bayes | 1,55 | 2,14 |
+| Random Forest | 20,37 | 2,08 |
+| MLP | 148,06 | 2,49 |
+| k-NN | 1,67 | 265,82 |
+| Decision Tree | 2,64 | 1,76 |
+| Logistic Regression | 19,33 | 3,16 |
+| Gaussian Naive Bayes | 1,91 | 2,76 |
 
 Czasy zależą od komputera i służą do porównania względnego. k-NN praktycznie
 nie ponosi kosztu uczenia, ale ma zdecydowanie najdroższą predykcję. Ogranicza
@@ -72,6 +72,6 @@ jeszcze wynik końcowy: przed wyborem modelu do aplikacji należy dopasować go
 na całym zbiorze treningowym i jednokrotnie ocenić na niezależnym zbiorze
 `corrected`.
 
-Pełne wyniki poszczególnych foldów są generowane lokalnie w katalogu
-`artifacts/experiments/model-comparison/`, który celowo nie jest śledzony
-przez Git.
+Pełne wyniki foldów i manifest eksperymentu znajdują się w śledzonym katalogu
+`reports/experiments/model-comparison/`. Manifest wiąże tabele z wersją kodu,
+środowiskiem, konfiguracją oraz sumą SHA-256 danych wejściowych.
