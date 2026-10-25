@@ -4,6 +4,7 @@ import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
+from threading import Lock
 
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
@@ -12,16 +13,27 @@ from fastapi.responses import JSONResponse
 from ids_kdd99.api_schemas import (
     BatchPredictionRequest,
     BatchPredictionResponse,
+    DemoResponse,
     HealthResponse,
     KddRecord,
     ModelInfoResponse,
     PredictionResponse,
 )
+from ids_kdd99.demo import (
+    DEFAULT_TEST_PATH,
+    DEFAULT_TRAINING_PATH,
+    prepare_demo_payload,
+)
 from ids_kdd99.inference import InferenceService, Prediction
 from ids_kdd99.preprocessing import PreprocessingError
 
 DEFAULT_MODEL_PATH = Path("artifacts/final-model/random_forest.joblib")
-DEFAULT_CORS_ORIGINS = ("http://localhost:3000", "http://localhost:5173")
+DEFAULT_CORS_ORIGINS = (
+    "http://127.0.0.1:3000",
+    "http://127.0.0.1:5173",
+    "http://localhost:3000",
+    "http://localhost:5173",
+)
 API_PREFIX = "/api/v1"
 
 
@@ -34,6 +46,8 @@ def create_app(service: InferenceService | None = None) -> FastAPI:
         application.state.inference_service = service or InferenceService.from_artifact(
             _configured_model_path()
         )
+        application.state.demo_payload = None
+        application.state.demo_lock = Lock()
         yield
 
     application = FastAPI(
@@ -87,6 +101,23 @@ def create_app(service: InferenceService | None = None) -> FastAPI:
             expected_features=list(info.expected_features),
             classes=list(info.classes),
         )
+
+    @application.get(
+        f"{API_PREFIX}/demo",
+        response_model=DemoResponse,
+        tags=["demonstration"],
+    )
+    def demo(request: Request) -> dict[str, object]:
+        """Przygotuj raz scenariusz monitoringu dla frontendu."""
+        if request.app.state.demo_payload is None:
+            with request.app.state.demo_lock:
+                if request.app.state.demo_payload is None:
+                    request.app.state.demo_payload = prepare_demo_payload(
+                        _service(request),
+                        _configured_training_path(),
+                        _configured_test_path(),
+                    )
+        return request.app.state.demo_payload
 
     @application.post(
         f"{API_PREFIX}/predict",
@@ -151,6 +182,16 @@ def _prediction_response(
 def _configured_model_path() -> Path:
     """Pobierz zaufaną ścieżkę modelu z konfiguracji procesu."""
     return Path(os.environ.get("IDS_MODEL_PATH", DEFAULT_MODEL_PATH))
+
+
+def _configured_training_path() -> Path:
+    """Pobierz ścieżkę zbioru bazowego z konfiguracji procesu."""
+    return Path(os.environ.get("IDS_TRAINING_PATH", DEFAULT_TRAINING_PATH))
+
+
+def _configured_test_path() -> Path:
+    """Pobierz ścieżkę zbioru testowego z konfiguracji procesu."""
+    return Path(os.environ.get("IDS_TEST_PATH", DEFAULT_TEST_PATH))
 
 
 def _configured_cors_origins() -> tuple[str, ...]:
