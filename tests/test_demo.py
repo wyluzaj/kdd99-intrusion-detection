@@ -56,7 +56,7 @@ def test_prepares_framework_independent_demo_payload(monkeypatch) -> None:
 
     assert payload["total_records"] == 100
     assert payload["test"] == {
-        "mode": "guided",
+        "mode": "short_window",
         "seed": 42,
         "source_start": None,
         "source_end": None,

@@ -65,7 +65,7 @@ przekazywane do modelu.
 
 Endpoint `/api/v1/test-modes` opisuje trzy warianty wyboru danych:
 
-- `guided` — kontrolowana prezentacja 4900 rekordów ze wszystkimi klasami;
+- `short_window` — losowe, spójne okno 5000 kolejnych rekordów;
 - `random_window` — spójne okno 10000 rekordów, odtwarzalne przez ziarno;
 - `full_test` — pełny oczyszczony zbiór `corrected` w naturalnej kolejności.
 
@@ -87,9 +87,10 @@ utworzenia powtarzalnego okna:
 }
 ```
 
-Jeżeli ziarno dla `random_window` zostanie pominięte, backend wygeneruje nowe i
-zwróci je w odpowiedzi. Dla `guided` używane jest zawsze ziarno 42, a
-`full_test` nie potrzebuje ziarna.
+Jeżeli ziarno dla `short_window` albo `random_window` zostanie pominięte,
+backend wygeneruje nowe i zwróci je w odpowiedzi. Dzięki temu każde uruchomienie
+może prezentować inny fragment, a zapisane ziarno pozwala dokładnie odtworzyć
+wybór. Tryb `full_test` nie potrzebuje ziarna.
 
 Odpowiedź `202 Accepted` zawiera identyfikator oraz początkowy stan. Frontend
 odpytuje endpoint statusu i pokazuje między innymi:

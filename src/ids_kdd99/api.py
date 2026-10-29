@@ -385,9 +385,7 @@ def _configured_test_dataset():
 
 def _resolved_seed(mode: TestMode, requested_seed: int | None) -> int:
     """Ustal powtarzalne ziarno albo wylosuj je dla nowego okna."""
-    if mode is TestMode.GUIDED:
-        return DEFAULT_WINDOW_SEED
-    if mode is TestMode.RANDOM_WINDOW:
+    if mode in {TestMode.SHORT_WINDOW, TestMode.RANDOM_WINDOW}:
         return (
             requested_seed if requested_seed is not None else randbelow(2_147_483_648)
         )

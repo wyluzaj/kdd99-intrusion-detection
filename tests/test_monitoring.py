@@ -8,26 +8,9 @@ from ids_kdd99.monitoring import (
     ThreatSignal,
     advance_episode,
     analyze_batch,
-    build_monitoring_scenario,
     build_threat_timeline,
     summarize_episode_evidence,
 )
-
-
-def test_builds_ordered_scenario_from_selected_classes() -> None:
-    """Scenariusz powinien zachować kolejność i rozmiar faz."""
-    dataset = pd.DataFrame(
-        {
-            "attack_class": ["Normal", "Normal", "DoS"],
-            "value": [1, 2, 3],
-        }
-    )
-    phases = (("Spokój", "Normal", 2), ("Atak", "DoS", 2))
-
-    scenario = build_monitoring_scenario(dataset, phases, random_state=1)
-
-    assert list(scenario["attack_class"]) == ["Normal", "Normal", "DoS", "DoS"]
-    assert list(scenario.columns) == list(dataset.columns)
 
 
 def test_recognizes_dominant_attack_above_threshold() -> None:

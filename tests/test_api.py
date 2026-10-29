@@ -152,11 +152,11 @@ def test_exposes_available_test_modes(client: TestClient, monkeypatch) -> None:
     assert response.status_code == 200
     modes = response.json()["modes"]
     assert [item["mode"] for item in modes] == [
-        "guided",
+        "short_window",
         "random_window",
         "full_test",
     ]
-    assert [item["record_count"] for item in modes] == [4_900, 10_000, 12_000]
+    assert [item["record_count"] for item in modes] == [5_000, 10_000, 12_000]
     assert all(item["available"] for item in modes)
 
 
@@ -342,7 +342,7 @@ def test_serves_and_caches_demo_scenario(client: TestClient, monkeypatch) -> Non
     """Scenariusz powinien zostać przygotowany tylko przy pierwszym żądaniu."""
     payload = {
         "test": {
-            "mode": "guided",
+            "mode": "short_window",
             "seed": 42,
             "source_start": None,
             "source_end": None,

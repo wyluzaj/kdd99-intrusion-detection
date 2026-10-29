@@ -1,11 +1,11 @@
 # Frontend React
 
 Frontend w katalogu `frontend/` jest docelową konsolą operatora dla backendu
-FastAPI. Po otwarciu automatycznie pobiera stan serwera, informacje o modelu
-oraz przygotowany scenariusz 4900 rekordów. Użytkownik nie wybiera liczby
-rekordów i nie wpisuje ręcznie 41 cech.
+FastAPI. Po otwarciu pobiera stan serwera, informacje o modelu oraz katalog
+dostępnych zakresów. Użytkownik wybiera spójne okno 5000 lub 10000 rekordów
+albo pełny test i nie wpisuje ręcznie 41 cech.
 
-Scenariusz jest liczony przez backend tylko przy pierwszym żądaniu, a następnie
+Wybrany fragment jest liczony przez backend w sesji asynchronicznej, a następnie
 animowany lokalnie przez React. Ekran nie jest cyklicznie przeładowywany.
 
 ## Uruchomienie
@@ -25,9 +25,9 @@ npm install
 npm run dev
 ```
 
-Konsola będzie dostępna pod `http://127.0.0.1:5173`. Pierwsze otwarcie może
-trwać kilka sekund, ponieważ backend czyści dane, wybiera rekordy scenariusza
-i wykonuje predykcje. Kolejne pobrania korzystają z pamięci procesu API.
+Konsola będzie dostępna pod `http://127.0.0.1:5173`. Sam ekran wyboru nie
+uruchamia predykcji. Po wskazaniu zakresu frontend pokazuje rzeczywisty postęp
+analizy i przechodzi do monitoringu po pobraniu wyniku.
 
 Adres backendu można zmienić w `frontend/.env`:
 
@@ -59,9 +59,8 @@ zapisywane w bazie danych.
 ### Model i jakość
 
 Widok pokazuje wersję i skrót SHA-256 aktywnego modelu, liczbę cech oraz rozkład
-predykcji. Accuracy, fałszywe alarmy i pominięte ataki dotyczą wyłącznie 4900
-rekordów demonstracji. Oficjalne wyniki pełnego testu pozostają w raportach
-eksperymentalnych.
+predykcji. Accuracy, fałszywe alarmy i pominięte ataki dotyczą wybranego zakresu.
+Oficjalne wyniki pełnego testu pozostają w raportach eksperymentalnych.
 
 ## Kontrola jakości
 

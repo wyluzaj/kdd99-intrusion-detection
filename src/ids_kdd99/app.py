@@ -9,17 +9,20 @@ import streamlit as st
 from ids_kdd99.data import apply_cleaning_plan, fit_cleaning_plan, load_kdd_dataset
 from ids_kdd99.inference import load_trusted_model
 from ids_kdd99.monitoring import (
-    SCENARIO_PHASES,
     ThreatEpisode,
     advance_episode,
     analyze_batch,
-    build_monitoring_scenario,
     summarize_episode_evidence,
 )
 from ids_kdd99.streaming import (
     build_confusion_table,
     predict_stream_batch,
     summarize_stream,
+)
+from ids_kdd99.test_modes import (
+    SHORT_WINDOW_RECORD_COUNT,
+    TestMode,
+    select_test_dataset,
 )
 from ids_kdd99.web_dashboard import render_dashboard_html
 
@@ -30,7 +33,7 @@ STREAM_BATCH_SIZE = 50
 STREAM_INTERVAL_SECONDS = 1
 SIMULATED_EVENTS_PER_SECOND = STREAM_BATCH_SIZE / STREAM_INTERVAL_SECONDS
 ATTACK_SHARE_THRESHOLD = 0.25
-SCENARIO_RECORD_COUNT = sum(size for _, _, size in SCENARIO_PHASES)
+SCENARIO_RECORD_COUNT = SHORT_WINDOW_RECORD_COUNT
 
 RECOMMENDATIONS = {
     "DoS": "Sprawdź dostępność usługi i zastosuj ograniczenie natężenia ruchu.",
@@ -55,7 +58,7 @@ def load_model(path: str):
 
 @st.cache_data
 def load_monitoring_dataset(training_path: str, test_path: str) -> pd.DataFrame:
-    """Oczyść test i zbuduj z niego powtarzalny scenariusz monitoringu."""
+    """Oczyść test i wybierz spójny fragment bez zmiany kolejności."""
     raw_training = load_kdd_dataset(training_path)
     raw_test = load_kdd_dataset(test_path)
     _, cleaning_plan, _ = fit_cleaning_plan(raw_training)
@@ -64,7 +67,7 @@ def load_monitoring_dataset(training_path: str, test_path: str) -> pd.DataFrame:
         cleaning_plan,
         reference_dataset=raw_training,
     )
-    return build_monitoring_scenario(cleaned_test)
+    return select_test_dataset(cleaned_test, TestMode.SHORT_WINDOW).dataset
 
 
 @st.cache_data(show_spinner=False)
@@ -247,9 +250,9 @@ def main() -> None:
         st.caption(
             f"Tempo symulacji: {SIMULATED_EVENTS_PER_SECOND:.0f} rekordów na sekundę."
         )
-        st.caption(f"Liczba faz scenariusza: {len(SCENARIO_PHASES)}.")
         st.info(
-            f"Pokaz obejmuje {SCENARIO_RECORD_COUNT:n} rekordów wybranych "
+            f"Pokaz obejmuje spójne okno {SCENARIO_RECORD_COUNT:n} rekordów "
+            "wybranych bez zmiany ich kolejności "
             "z pełnego zbioru `corrected`. Pełny oczyszczony zbiór jest "
             "używany osobno do końcowej oceny modelu."
         )
