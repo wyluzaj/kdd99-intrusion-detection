@@ -28,6 +28,7 @@ class ThreatEpisode:
     event_count: int
     confidence_sum: float
     confidence_count: int
+
     @property
     def mean_confidence(self) -> float | None:
         """Zwróć średnią pewność predykcji w epizodzie."""

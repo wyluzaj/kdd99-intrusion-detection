@@ -116,8 +116,7 @@ def test_builds_incidents_from_each_individual_detection() -> None:
     episodes = build_detection_episodes(events)
 
     ranges = [
-        (item.attack_class, item.start_record, item.end_record)
-        for item, _ in episodes
+        (item.attack_class, item.start_record, item.end_record) for item, _ in episodes
     ]
     assert ranges == [
         ("U2R", 2, 2),
