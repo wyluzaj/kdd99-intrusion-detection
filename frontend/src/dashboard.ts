@@ -6,6 +6,22 @@ export function isScenarioComplete(currentIndex: number, batchCount: number) {
   return batchCount > 0 && currentIndex >= batchCount - 1;
 }
 
+export function selectPredictionWindow(
+  predictions: DemoPrediction[],
+  currentRecord: number,
+  windowSize: number,
+  requestedEndRecord = currentRecord,
+): DemoPrediction[] {
+  if (windowSize <= 0 || currentRecord <= 0) return [];
+  const endRecord = Math.min(currentRecord, Math.max(1, requestedEndRecord));
+  const startRecord = Math.max(1, endRecord - windowSize + 1);
+  return predictions.filter(
+    (prediction) =>
+      prediction.record_number >= startRecord &&
+      prediction.record_number <= endRecord,
+  );
+}
+
 export function buildIncidentSnapshot(
   incident: DemoIncident,
   predictions: DemoPrediction[],
@@ -21,8 +37,7 @@ export function buildIncidentSnapshot(
   );
   const eventCount = observed.length;
   const confidenceWeight = observed.reduce(
-    (total, batch) =>
-      total + (batch.confidence ?? 0),
+    (total, prediction) => total + (prediction.confidence ?? 0),
     0,
   );
 

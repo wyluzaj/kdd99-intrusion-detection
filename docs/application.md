@@ -65,12 +65,14 @@ Zakładka **Centrum operacyjne** pokazuje:
 - kartę aktywnego incydentu z zalecanym działaniem,
 - kolejkę incydentów ze statusem operatora,
 - szczegóły i zagregowane dowody z analizowanych rekordów,
-- informacyjny wykres udziału wykryć i okresy incydentów.
+- przesuwany wykres indywidualnych predykcji.
 
-Każdy punkt wykresu odpowiada jednej partii 50 rekordów. Czerwony obszar
-pokazuje udział predykcji innych niż `Normal`, a kolorowe pasy okresy wykrytych
-incydentów. Nie jest to próg decyzyjny. Wykres nie
-przedstawia przepustowości ani liczby rzeczywistych pakietów w sieci.
+Każdy punkt wykresu odpowiada jednej predykcji. Oś pionowa przedstawia klasę,
+kolor rozróżnia `Normal`, `DoS`, `Probe`, `R2L` i `U2R`, a oś pozioma pokazuje
+numery rekordów. Użytkownik może wybrać okno 60, 100 albo 200 rekordów, kliknąć
+punkt, aby zobaczyć klasę i pewność, oraz po wstrzymaniu animacji przeglądać
+wcześniejszą historię suwakiem. Wykres nie przedstawia przepustowości ani liczby
+rzeczywistych pakietów w sieci.
 
 Zakładka **Rejestr incydentów** przedstawia jeden wiersz dla całego okresu
 utrzymywania się danego zagrożenia. Incydenty można filtrować według typu oraz

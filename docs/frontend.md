@@ -44,10 +44,13 @@ Monitoring uruchamia się automatycznie i pokazuje:
 - postęp scenariusza oraz bieżącą partię 50 rekordów;
 - udział indywidualnych predykcji innych niż `Normal` w ostatniej partii;
 - aktywny incydent z klasą, pewnością i zaleceniem;
-- wykres natężenia alarmów;
+- przesuwany wykres indywidualnych predykcji z klasą i pewnością;
 - ostatnie wykryte epizody.
 
 Przyciski pozwalają wstrzymać, wznowić i rozpocząć demonstrację od początku.
+Wykres pokazuje 60, 100 albo 200 ostatnich decyzji modelu. Po zatrzymaniu
+odtwarzania suwak pozwala wrócić do wcześniejszego fragmentu, a kliknięcie
+punktu pokazuje numer rekordu, klasę i pewność predykcji.
 
 ### Rejestr incydentów
 

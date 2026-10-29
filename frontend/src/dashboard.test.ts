@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { buildIncidentSnapshot, isScenarioComplete } from "./dashboard";
+import {
+  buildIncidentSnapshot,
+  isScenarioComplete,
+  selectPredictionWindow,
+} from "./dashboard";
 import type { DemoIncident, DemoPrediction } from "./types";
 
 const predictions: DemoPrediction[] = [
@@ -56,5 +60,34 @@ describe("logika dashboardu", () => {
   it("rozpoznaje ostatnią partię jako koniec scenariusza", () => {
     expect(isScenarioComplete(97, 98)).toBe(true);
     expect(isScenarioComplete(96, 98)).toBe(false);
+  });
+
+  it("wybiera przesuwane okno indywidualnych predykcji", () => {
+    const stream: DemoPrediction[] = Array.from({ length: 250 }, (_, index) => ({
+      record_number: index + 1,
+      predicted_class: index === 198 ? "U2R" : "Normal",
+      confidence: 0.9,
+    }));
+
+    const visible = selectPredictionWindow(stream, 200, 100);
+
+    expect(visible).toHaveLength(100);
+    expect(visible[0].record_number).toBe(101);
+    expect(visible.at(-1)?.record_number).toBe(200);
+    expect(visible.find((item) => item.predicted_class === "U2R")?.record_number).toBe(199);
+  });
+
+  it("pozwala przeglądać wcześniejszy fragment bez ujawniania przyszłości", () => {
+    const stream: DemoPrediction[] = Array.from({ length: 300 }, (_, index) => ({
+      record_number: index + 1,
+      predicted_class: "Normal",
+      confidence: 1,
+    }));
+
+    const visible = selectPredictionWindow(stream, 220, 60, 120);
+
+    expect(visible[0].record_number).toBe(61);
+    expect(visible.at(-1)?.record_number).toBe(120);
+    expect(selectPredictionWindow(stream, 220, 60, 999).at(-1)?.record_number).toBe(220);
   });
 });

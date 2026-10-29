@@ -68,16 +68,35 @@ h3 { color: #f5f9ff; }
 .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
 .live-badge { padding: 5px 8px; border: 1px solid rgba(51,214,197,.25); border-radius: 6px; color: var(--cyan); font-size: 10px; letter-spacing: .12em; background: rgba(51,214,197,.06); }
 .live-badge i { display: inline-block; width: 5px; height: 5px; margin-right: 5px; border-radius: 50%; background: var(--cyan); }
-.chart-wrap { margin-top: 14px; position: relative; }
-.chart-wrap svg { width: 100%; height: 255px; overflow: visible; }
-.chart-legend { display: flex; gap: 18px; justify-content: flex-end; color: #698198; font-size: 10px; }
-.chart-legend i { display: inline-block; width: 16px; margin-right: 6px; vertical-align: middle; }
-.legend-line { border-top: 2px solid var(--cyan); }
-.grid-line { stroke: rgba(145,171,196,.09); stroke-width: 1; }
-.chart-area { fill: url("#none"); fill: rgba(51,214,197,.08); }
-.chart-line { fill: none; stroke: var(--cyan); stroke-width: 3; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 5px rgba(51,214,197,.35)); }
-.cursor-line { stroke: rgba(255,255,255,.18); stroke-width: 1; stroke-dasharray: 3 4; }
-.axis-labels { display: flex; justify-content: space-between; margin-top: -18px; color: #587087; font-size: 10px; }
+.prediction-timeline { margin-top: 14px; }
+.timeline-toolbar { min-height: 30px; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.timeline-legend { display: flex; flex-wrap: wrap; gap: 12px; color: #698198; font-size: 10px; }
+.timeline-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.timeline-dot { width: 7px; height: 7px; border-radius: 50%; }
+.window-controls { display: flex; padding: 2px; border: 1px solid var(--line); border-radius: 7px; background: rgba(5, 15, 25, .5); }
+.window-controls button { min-width: 34px; padding: 5px 7px; border: 0; border-radius: 5px; color: #688197; background: transparent; cursor: pointer; font-size: 10px; }
+.window-controls button.active { color: #dffffb; background: var(--cyan-soft); }
+.prediction-chart { width: 100%; height: 300px; overflow: visible; }
+.timeline-grid-line { stroke: rgba(145,171,196,.11); stroke-width: 1; }
+.timeline-y-label, .timeline-x-label { fill: #60788f; font-size: 11px; }
+.prediction-point { cursor: pointer; opacity: .9; outline: none; stroke: rgba(4, 12, 20, .75); stroke-width: 1.5; transition: r .12s ease, opacity .12s ease, stroke .12s ease; }
+.prediction-point:hover, .prediction-point:focus, .prediction-point.selected { r: 7px; opacity: 1; stroke: #fff; stroke-width: 2; }
+.point-normal { fill: #33d6c5; background: #33d6c5; }
+.point-dos { fill: #ff5f68; background: #ff5f68; }
+.point-probe { fill: #ffb85c; background: #ffb85c; }
+.point-r2l { fill: #a073ff; background: #a073ff; }
+.point-u2r { fill: #ff4459; background: #ff4459; }
+.history-control { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; margin-top: -4px; color: #688197; font-size: 10px; }
+.history-control input { width: 100%; accent-color: var(--cyan); }
+.history-control input:disabled { opacity: .4; }
+.history-control button { padding: 6px 9px; border: 1px solid #2a4055; border-radius: 6px; color: #9cb0c4; background: #0b1826; cursor: pointer; font-size: 10px; }
+.history-control button:disabled { opacity: .35; cursor: not-allowed; }
+.selected-prediction { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 7px; color: #71899f; background: rgba(5, 15, 25, .45); font-size: 11px; }
+.selected-prediction b { color: #dce8f5; }
+.selected-prediction .text-dos, .selected-prediction .text-u2r { color: #ff8b92; }
+.selected-prediction .text-probe { color: #ffd39c; }
+.selected-prediction .text-r2l { color: #d7c1ff; }
+.selected-prediction .text-normal { color: var(--cyan); }
 .panel-note { color: #687f95; font-size: 11px; line-height: 1.55; }
 .side-stack { display: grid; gap: 14px; }
 .incident-card { padding: 19px; }
@@ -192,4 +211,8 @@ dt { color: #6b8298; font-size: 11px; } dd { margin: 0; color: #c8d7e6; font-siz
   .metrics-grid, .recent-list, .model-grid { grid-template-columns: 1fr; }
   .class-card { grid-column: auto; }
   .registry-row { grid-template-columns: 1fr; }
+  .timeline-toolbar { align-items: flex-start; flex-direction: column; }
+  .prediction-chart { height: 250px; }
+  .history-control { grid-template-columns: 1fr auto; }
+  .history-control label { grid-column: 1 / -1; }
 }

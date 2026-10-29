@@ -6,10 +6,10 @@ import {
   loadApplication,
 } from "./api";
 import { buildIncidentSnapshot, isScenarioComplete } from "./dashboard";
+import { PredictionTimeline } from "./PredictionTimeline";
 import type {
   ApplicationData,
   DashboardData,
-  DemoBatch,
   DemoIncident,
   IncidentStatus,
   TestMode,
@@ -20,47 +20,6 @@ type View = "tests" | "monitoring" | "incidents" | "model";
 
 const number = new Intl.NumberFormat("pl-PL");
 const TARGET_PLAYBACK_DURATION_MS = 90_000;
-
-function Timeline({
-  batches,
-  currentIndex,
-}: {
-  batches: DemoBatch[];
-  currentIndex: number;
-}) {
-  const width = 1000;
-  const height = 250;
-  const plotHeight = 190;
-  const visible = batches.slice(0, currentIndex + 1);
-  const points = visible
-    .map((batch, index) => {
-      const x = batches.length === 1 ? 0 : (index / (batches.length - 1)) * width;
-      const y = plotHeight - (batch.attack_share / 100) * plotHeight + 24;
-      return `${x},${y}`;
-    })
-    .join(" ");
-  const lastX =
-    batches.length === 1 ? 0 : (currentIndex / (batches.length - 1)) * width;
-  const area = points ? `0,${plotHeight + 24} ${points} ${lastX},${plotHeight + 24}` : "";
-
-  return (
-    <div className="chart-wrap" aria-label="Udział wykryć w czasie">
-      <div className="chart-legend">
-        <span><i className="legend-line" />Udział wykryć</span>
-      </div>
-      <svg viewBox={`0 0 ${width} ${height}`} role="img">
-        {[25, 50, 75, 100].map((value) => {
-          const y = plotHeight - (value / 100) * plotHeight + 24;
-          return <line key={value} x1="0" y1={y} x2={width} y2={y} className="grid-line" />;
-        })}
-        {area && <polygon points={area} className="chart-area" />}
-        {points && <polyline points={points} className="chart-line" />}
-        <line x1={lastX} y1="18" x2={lastX} y2={plotHeight + 24} className="cursor-line" />
-      </svg>
-      <div className="axis-labels"><span>0 s</span><span>{batches.at(-1)?.time_seconds ?? 0} s</span></div>
-    </div>
-  );
-}
 
 function Metric({ label, value, detail, tone = "neutral" }: {
   label: string;
@@ -342,9 +301,9 @@ function App() {
 
             <section className="monitor-grid">
               <div className="panel chart-panel">
-                <div className="panel-heading"><div><p className="eyebrow">TELEMETRIA</p><h2>Udział wykryć w strumieniu</h2></div></div>
-                <Timeline batches={data.demo.batches} currentIndex={currentIndex} />
-                <p className="panel-note">Każdy rekord jest klasyfikowany osobno. Punkty agregują po {data.demo.batch_size} rekordów wyłącznie na potrzeby płynnej prezentacji.</p>
+                <div className="panel-heading"><div><p className="eyebrow">TELEMETRIA</p><h2>Klasyfikacja kolejnych rekordów</h2></div></div>
+                <PredictionTimeline predictions={data.demo.predictions} currentRecord={current.record_end} running={running} />
+                <p className="panel-note">Każdy punkt odpowiada jednej decyzji klasyfikatora. Frontend ujawnia po {data.demo.batch_size} nowych punktów w jednym kroku animacji, ale nie agreguje ich klas ani nie stosuje progu alarmowego.</p>
               </div>
               <div className="side-stack">
                 {activeIncident ? <IncidentCard incident={activeIncident} active /> : (
