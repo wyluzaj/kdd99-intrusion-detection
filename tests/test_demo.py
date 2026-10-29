@@ -8,6 +8,7 @@ import ids_kdd99.demo as demo
 from ids_kdd99.data import ATTACK_CLASS_COLUMN, FEATURE_COLUMNS, TARGET_COLUMN
 from ids_kdd99.inference import InferenceService
 from ids_kdd99.models import build_model_pipelines
+from ids_kdd99.test_modes import TestMode as Mode
 
 MODEL_FEATURES = tuple(
     column
@@ -54,6 +55,12 @@ def test_prepares_framework_independent_demo_payload(monkeypatch) -> None:
     payload = demo.prepare_demo_payload(service)
 
     assert payload["total_records"] == 100
+    assert payload["test"] == {
+        "mode": "guided",
+        "seed": 42,
+        "source_start": None,
+        "source_end": None,
+    }
     assert len(payload["batches"]) == 2
     assert payload["batches"][0]["attack_class"] is None
     assert payload["batches"][1]["attack_class"] == "DoS"
@@ -66,6 +73,32 @@ def test_prepares_framework_independent_demo_payload(monkeypatch) -> None:
         "DoS",
         "Normal",
     ]
+
+
+def test_prepares_full_test_payload_with_selection_metadata(monkeypatch) -> None:
+    """Pełna analiza powinna opisywać wykorzystany zakres źródłowy."""
+    dataset = _dataset()
+    extra = dataset.iloc[:3].copy()
+    extra[ATTACK_CLASS_COLUMN] = ["Probe", "R2L", "U2R"]
+    training = pd.concat([dataset, extra], ignore_index=True)
+    pipeline = build_model_pipelines(MODEL_FEATURES)["decision_tree"]
+    pipeline.fit(training.loc[:, MODEL_FEATURES], training[ATTACK_CLASS_COLUMN])
+    service = InferenceService(pipeline, artifact_sha256="c" * 64)
+    monkeypatch.setattr(
+        demo,
+        "load_cleaned_test_dataset",
+        lambda *_args, **_kwargs: dataset,
+    )
+
+    payload = demo.prepare_test_payload(service, Mode.FULL_TEST)
+
+    assert payload["total_records"] == len(dataset)
+    assert payload["test"] == {
+        "mode": "full_test",
+        "seed": None,
+        "source_start": 1,
+        "source_end": len(dataset),
+    }
 
 
 def test_reuses_cached_cleaned_test_dataset(

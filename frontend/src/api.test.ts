@@ -14,6 +14,12 @@ const responses = [
     classes: ["DoS", "Normal", "Probe", "R2L", "U2R"],
   },
   {
+    test: {
+      mode: "guided",
+      seed: 42,
+      source_start: null,
+      source_end: null,
+    },
     total_records: 4900,
     batch_size: 50,
     interval_ms: 1000,

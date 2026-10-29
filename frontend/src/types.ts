@@ -54,6 +54,12 @@ export interface DemoIncident {
 }
 
 export interface DemoPayload {
+  test: {
+    mode: "guided" | "random_window" | "full_test";
+    seed: number | null;
+    source_start: number | null;
+    source_end: number | null;
+  };
   total_records: number;
   batch_size: number;
   interval_ms: number;

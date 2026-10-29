@@ -98,6 +98,26 @@ def test_predicts_single_record(client: TestClient) -> None:
     assert sum(payload["probabilities"].values()) == pytest.approx(1.0)
 
 
+def test_exposes_available_test_modes(client: TestClient, monkeypatch) -> None:
+    """Frontend powinien otrzymać katalog wariantów wraz z liczbą rekordów."""
+    monkeypatch.setattr(
+        "ids_kdd99.api.load_cleaned_test_dataset",
+        Mock(return_value=pd.DataFrame(index=range(12_000))),
+    )
+
+    response = client.get("/api/v1/test-modes")
+
+    assert response.status_code == 200
+    modes = response.json()["modes"]
+    assert [item["mode"] for item in modes] == [
+        "guided",
+        "random_window",
+        "full_test",
+    ]
+    assert [item["record_count"] for item in modes] == [4_900, 10_000, 12_000]
+    assert all(item["available"] for item in modes)
+
+
 def test_predicts_batch(client: TestClient) -> None:
     """Endpoint wsadowy powinien zachować liczbę oraz kolejność rekordów."""
     response = client.post(
@@ -190,6 +210,12 @@ def test_allows_ip_address_react_development_origin(client: TestClient) -> None:
 def test_serves_and_caches_demo_scenario(client: TestClient, monkeypatch) -> None:
     """Scenariusz powinien zostać przygotowany tylko przy pierwszym żądaniu."""
     payload = {
+        "test": {
+            "mode": "guided",
+            "seed": 42,
+            "source_start": None,
+            "source_end": None,
+        },
         "total_records": 50,
         "batch_size": 50,
         "interval_ms": 1000,
