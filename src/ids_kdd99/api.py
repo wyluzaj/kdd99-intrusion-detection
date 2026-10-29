@@ -1,10 +1,12 @@
 """Aplikacja FastAPI udostępniająca model IDS przez HTTP."""
 
+import logging
 import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 from threading import Lock
+from time import perf_counter
 
 from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
@@ -20,8 +22,10 @@ from ids_kdd99.api_schemas import (
     PredictionResponse,
 )
 from ids_kdd99.demo import (
+    DEFAULT_DATA_CACHE_PATH,
     DEFAULT_TEST_PATH,
     DEFAULT_TRAINING_PATH,
+    load_cleaned_test_dataset,
     prepare_demo_payload,
 )
 from ids_kdd99.inference import InferenceService, Prediction
@@ -35,6 +39,7 @@ DEFAULT_CORS_ORIGINS = (
     "http://localhost:5173",
 )
 API_PREFIX = "/api/v1"
+LOGGER = logging.getLogger(__name__)
 
 
 def create_app(service: InferenceService | None = None) -> FastAPI:
@@ -48,6 +53,22 @@ def create_app(service: InferenceService | None = None) -> FastAPI:
         )
         application.state.demo_payload = None
         application.state.demo_lock = Lock()
+        if _configured_cache_prewarm():
+            started_at = perf_counter()
+            try:
+                load_cleaned_test_dataset(
+                    _configured_training_path(),
+                    _configured_test_path(),
+                    _configured_data_cache_path(),
+                )
+                LOGGER.info(
+                    "Cache danych testowych jest gotowy (%.2f s).",
+                    perf_counter() - started_at,
+                )
+            except FileNotFoundError:
+                LOGGER.warning(
+                    "Nie przygotowano cache: brakuje lokalnych danych KDD99."
+                )
         yield
 
     application = FastAPI(
@@ -117,6 +138,7 @@ def create_app(service: InferenceService | None = None) -> FastAPI:
                             _service(request),
                             _configured_training_path(),
                             _configured_test_path(),
+                            _configured_data_cache_path(),
                         )
                     except FileNotFoundError as error:
                         raise HTTPException(
@@ -202,6 +224,20 @@ def _configured_training_path() -> Path:
 def _configured_test_path() -> Path:
     """Pobierz ścieżkę zbioru testowego z konfiguracji procesu."""
     return Path(os.environ.get("IDS_TEST_PATH", DEFAULT_TEST_PATH))
+
+
+def _configured_data_cache_path() -> Path:
+    """Pobierz zaufaną ścieżkę cache oczyszczonych danych testowych."""
+    return Path(os.environ.get("IDS_DATA_CACHE_PATH", DEFAULT_DATA_CACHE_PATH))
+
+
+def _configured_cache_prewarm() -> bool:
+    """Określ, czy przygotować cache przed zgłoszeniem gotowości API."""
+    return os.environ.get("IDS_PREWARM_DATA_CACHE", "0").lower() in {
+        "1",
+        "true",
+        "yes",
+    }
 
 
 def _configured_cors_origins() -> tuple[str, ...]:
