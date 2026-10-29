@@ -1,16 +1,25 @@
 import { useEffect, useMemo, useState } from "react";
-import { loadDashboard } from "./api";
+import {
+  createTestSession,
+  getTestSession,
+  getTestSessionResult,
+  loadApplication,
+} from "./api";
 import { buildIncidentSnapshot, isScenarioComplete } from "./dashboard";
 import type {
+  ApplicationData,
   DashboardData,
   DemoBatch,
   DemoIncident,
   IncidentStatus,
+  TestMode,
+  TestSession,
 } from "./types";
 
-type View = "monitoring" | "incidents" | "model";
+type View = "tests" | "monitoring" | "incidents" | "model";
 
 const number = new Intl.NumberFormat("pl-PL");
+const TARGET_PLAYBACK_DURATION_MS = 90_000;
 
 function Timeline({
   batches,
@@ -91,19 +100,91 @@ function IncidentCard({ incident, active }: { incident: DemoIncident; active?: b
   );
 }
 
+const stageLabels: Record<string, string> = {
+  queued: "Oczekiwanie na rozpoczęcie",
+  preparing: "Przygotowywanie danych",
+  prediction: "Klasyfikowanie rekordów",
+  aggregation: "Budowanie incydentów i podsumowania",
+  completed: "Analiza gotowa",
+  failed: "Analiza nie powiodła się",
+};
+
+function TestLauncher({
+  application,
+  session,
+  starting,
+  onStart,
+}: {
+  application: ApplicationData;
+  session: TestSession | null;
+  starting: boolean;
+  onStart: (mode: TestMode) => void;
+}) {
+  return (
+    <section className="test-launcher">
+      <div className="test-intro">
+        <p className="eyebrow">DEMONSTRACJA SYSTEMU IDS</p>
+        <h2>Wybierz zakres ruchu do analizy</h2>
+        <p>
+          Każdy wariant wykorzystuje rzeczywiste rekordy ze zbioru testowego KDD99.
+          Po przygotowaniu wyników aplikacja automatycznie uruchomi monitoring.
+        </p>
+      </div>
+      <div className="test-mode-grid">
+        {application.testModes.map((item) => (
+          <article className="test-mode-card" key={item.mode}>
+            <div>
+              <span className="record-count">{number.format(item.record_count)} rekordów</span>
+              <h3>{item.name}</h3>
+              <p>{item.description}</p>
+            </div>
+            <button
+              className="button-primary"
+              disabled={starting || !item.available}
+              onClick={() => onStart(item.mode)}
+            >
+              {item.available ? "Uruchom analizę" : "Tryb niedostępny"}
+            </button>
+          </article>
+        ))}
+      </div>
+      {session && starting && (
+        <article className="session-progress" aria-live="polite">
+          <div className="panel-heading">
+            <div>
+              <p className="eyebrow">PRZYGOTOWANIE MONITORINGU</p>
+              <h2>{stageLabels[session.stage] ?? session.stage}</h2>
+            </div>
+            <strong>{session.progress_percent.toFixed(0)}%</strong>
+          </div>
+          <div className="progress-track">
+            <span style={{ width: `${session.progress_percent}%` }} />
+          </div>
+          <p>
+            Przeanalizowano {number.format(session.processed_records)} z {number.format(session.total_records)} rekordów.
+          </p>
+        </article>
+      )}
+    </section>
+  );
+}
+
 function App() {
+  const [application, setApplication] = useState<ApplicationData | null>(null);
   const [data, setData] = useState<DashboardData | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [session, setSession] = useState<TestSession | null>(null);
+  const [starting, setStarting] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [running, setRunning] = useState(true);
-  const [view, setView] = useState<View>("monitoring");
+  const [view, setView] = useState<View>("tests");
   const [statuses, setStatuses] = useState<Record<string, IncidentStatus>>({});
 
   useEffect(() => {
     let cancelled = false;
-    loadDashboard()
+    loadApplication()
       .then((loaded) => {
-        if (!cancelled) setData(loaded);
+        if (!cancelled) setApplication(loaded);
       })
       .catch((reason: unknown) => {
         if (!cancelled) {
@@ -115,9 +196,16 @@ function App() {
 
   useEffect(() => {
     if (!data || !running || currentIndex >= data.demo.batches.length - 1) return;
+    const playbackInterval = Math.max(
+      40,
+      Math.min(
+        data.demo.interval_ms,
+        TARGET_PLAYBACK_DURATION_MS / data.demo.batches.length,
+      ),
+    );
     const timer = window.setTimeout(
       () => setCurrentIndex((index) => index + 1),
-      data.demo.interval_ms,
+      playbackInterval,
     );
     return () => window.clearTimeout(timer);
   }, [currentIndex, data, running]);
@@ -151,6 +239,34 @@ function App() {
     setStatuses((currentStatuses) => ({ ...currentStatuses, [id]: status }));
   }
 
+  async function startTest(mode: TestMode) {
+    if (!application || starting) return;
+    setStarting(true);
+    setError(null);
+    setStatuses({});
+    try {
+      let currentSession = await createTestSession(mode);
+      setSession(currentSession);
+      while (currentSession.status === "queued" || currentSession.status === "running") {
+        await new Promise((resolve) => window.setTimeout(resolve, 300));
+        currentSession = await getTestSession(currentSession.session_id);
+        setSession(currentSession);
+      }
+      if (currentSession.status === "failed") {
+        throw new Error(currentSession.error ?? "Analiza nie powiodła się.");
+      }
+      const demo = await getTestSessionResult(currentSession.session_id);
+      setData({ health: application.health, model: application.model, demo });
+      setCurrentIndex(0);
+      setRunning(true);
+      setView("monitoring");
+    } catch (reason: unknown) {
+      setError(reason instanceof Error ? reason.message : "Nie udało się uruchomić analizy.");
+    } finally {
+      setStarting(false);
+    }
+  }
+
   if (error) {
     return (
       <main className="state-screen">
@@ -163,14 +279,30 @@ function App() {
     );
   }
 
-  if (!data || !current) {
+  if (!application) {
     return (
       <main className="state-screen">
         <div className="brand-mark pulse">S</div>
-        <h1>Przygotowywanie centrum operacyjnego</h1>
-        <p>Backend analizuje 4900 rekordów i buduje scenariusz incydentów.</p>
+        <h1>Łączenie z aplikacją</h1>
+        <p>Sprawdzanie dostępności modelu i wariantów demonstracji.</p>
         <div className="loader"><span /></div>
       </main>
+    );
+  }
+
+  if (!data || !current) {
+    return (
+      <div className="app-shell">
+        <aside className="sidebar">
+          <div className="brand"><div className="brand-mark">S</div><div><b>Sentinel</b><span>KDD99 IDS</span></div></div>
+          <nav><button className="active"><span>▷</span> Test</button></nav>
+          <div className="sidebar-footer"><span className="online-dot" /><div><b>Model gotowy</b><small>wersja {application.model.model_version}</small></div></div>
+        </aside>
+        <main className="content">
+          <header className="topbar"><div><p className="eyebrow">LABORATORYJNE CENTRUM OPERACYJNE</p><h1>Uruchom demonstrację</h1></div></header>
+          <TestLauncher application={application} session={session} starting={starting} onStart={startTest} />
+        </main>
+      </div>
     );
   }
 
@@ -179,6 +311,7 @@ function App() {
       <aside className="sidebar">
         <div className="brand"><div className="brand-mark">S</div><div><b>Sentinel</b><span>KDD99 IDS</span></div></div>
         <nav>
+          <button className={view === "tests" ? "active" : ""} onClick={() => setView("tests")}><span>▷</span> Test</button>
           <button className={view === "monitoring" ? "active" : ""} onClick={() => setView("monitoring")}><span>◉</span> Monitoring</button>
           <button className={view === "incidents" ? "active" : ""} onClick={() => setView("incidents")}><span>◇</span> Incydenty <em>{visibleIncidents.length}</em></button>
           <button className={view === "model" ? "active" : ""} onClick={() => setView("model")}><span>⌁</span> Model i jakość</button>
@@ -191,15 +324,17 @@ function App() {
 
       <main className="content">
         <header className="topbar">
-          <div><p className="eyebrow">LABORATORYJNE CENTRUM OPERACYJNE</p><h1>{view === "monitoring" ? "Monitoring sieci" : view === "incidents" ? "Rejestr incydentów" : "Model i jakość detekcji"}</h1></div>
-          <div className="controls">
+          <div><p className="eyebrow">LABORATORYJNE CENTRUM OPERACYJNE</p><h1>{view === "tests" ? "Uruchom demonstrację" : view === "monitoring" ? "Monitoring sieci" : view === "incidents" ? "Rejestr incydentów" : "Model i jakość detekcji"}</h1></div>
+          {view !== "tests" && <div className="controls">
             <button className="button-secondary" disabled={completed} onClick={() => setRunning((value) => !value)}>{completed ? "Zakończono" : running ? "Wstrzymaj" : "Wznów"}</button>
             <button className="button-primary" onClick={reset}>Uruchom od nowa</button>
-          </div>
+          </div>}
         </header>
 
-        <div className="progress-track"><span style={{ width: `${progress}%` }} /></div>
-        <div className="run-caption"><span>Rekord {number.format(current.record_end)} z {number.format(data.demo.total_records)}</span><span>{completed ? "Scenariusz zakończony" : running ? "Analiza trwa" : "Symulacja wstrzymana"} · {current.time_seconds} s</span></div>
+        {view !== "tests" && <><div className="progress-track"><span style={{ width: `${progress}%` }} /></div>
+        <div className="run-caption"><span>Rekord {number.format(current.record_end)} z {number.format(data.demo.total_records)}</span><span>{completed ? "Scenariusz zakończony" : running ? "Analiza trwa" : "Symulacja wstrzymana"} · {current.time_seconds} s</span></div></>}
+
+        {view === "tests" && <TestLauncher application={application} session={session} starting={starting} onStart={startTest} />}
 
         {view === "monitoring" && (
           <>

@@ -72,8 +72,8 @@ Endpoint `/api/v1/test-modes` opisuje trzy warianty wyboru danych:
 Tryb losowego okna nie miesza pojedynczych rekordów. Losowana jest wyłącznie
 pozycja początku, a kolejność wewnątrz wybranego fragmentu pozostaje zgodna ze
 zbiorem źródłowym. Metadane wyboru zawierają tryb, ziarno oraz początek i koniec
-zakresu w oczyszczonym zbiorze. Uruchamianie trybu jako osobnej sesji zostanie
-udostępnione przez endpoint `POST /api/v1/test-sessions`.
+zakresu w oczyszczonym zbiorze. Każdy tryb jest uruchamiany jako osobna sesja
+przez endpoint `POST /api/v1/test-sessions`.
 
 ## Sesje analizy
 
@@ -104,9 +104,16 @@ Wynik jest dostępny przez osobny endpoint dopiero po zakończeniu. Próba jego
 pobrania wcześniej zwraca `409 Conflict`. Backend dopuszcza jedną aktywną
 sesję, aby wielokrotne kliknięcie nie uruchamiało kilku kosztownych analiz.
 
-Na tym etapie historia ostatnich dziesięciu sesji jest przechowywana w pamięci
-procesu. Restart backendu ją usuwa. Trwałość sesji, incydentów i zmian statusu
-zostanie dodana w warstwie SQLite.
+Historia ostatnich dziesięciu sesji jest przechowywana wyłącznie w pamięci
+procesu i znika po restarcie backendu. Jest to zamierzone zachowanie aplikacji
+demonstracyjnej: każde uruchomienie reprezentuje nową, niezależną symulację
+monitoringu na danych testowych.
+
+Frontend nie pobiera gotowego scenariusza podczas startu. Najpierw pokazuje
+katalog trybów, następnie tworzy sesję, odpytuje jej rzeczywisty postęp i pobiera
+wynik dopiero po zakończeniu obliczeń. Czas odtwarzania jest automatycznie
+dopasowany do liczby partii, aby pełny zbiór nie wymagał kilkudziesięciu minut
+oczekiwania, natomiast wartości czasu na osi nadal oznaczają czas symulowany.
 
 ## Konfiguracja
 
