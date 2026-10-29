@@ -1,8 +1,11 @@
 """Schematy HTTP dla API klasyfikującego rekordy KDD99."""
 
+from datetime import datetime
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
+
+from ids_kdd99.test_modes import TestMode
 
 NonNegativeInt = Annotated[int, Field(ge=0)]
 BinaryInt = Annotated[int, Field(ge=0, le=1)]
@@ -126,6 +129,41 @@ class TestSelectionResponse(BaseModel):
     seed: int | None
     source_start: int | None
     source_end: int | None
+
+
+class TestSessionCreateRequest(BaseModel):
+    """Wybór danych dla nowej sesji wykonywanej w tle."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    mode: TestMode
+    seed: Annotated[int | None, Field(ge=0, le=2_147_483_647)] = None
+
+
+class TestSessionResponse(BaseModel):
+    """Stan przygotowania i wykonania jednej sesji analizy."""
+
+    session_id: str
+    mode: str
+    seed: int | None
+    source_start: int | None
+    source_end: int | None
+    status: str
+    stage: str
+    progress_percent: Annotated[float, Field(ge=0.0, le=100.0)]
+    processed_records: NonNegativeInt
+    total_records: NonNegativeInt
+    created_at: datetime
+    started_at: datetime | None
+    completed_at: datetime | None
+    error: str | None
+    result_available: bool
+
+
+class TestSessionsResponse(BaseModel):
+    """Ograniczona historia sesji przechowywanych przez bieżący proces."""
+
+    sessions: list[TestSessionResponse]
 
 
 class DemoBatch(BaseModel):
