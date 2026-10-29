@@ -22,7 +22,7 @@ data/raw/corrected
 Katalogi `artifacts/` i `data/` są montowane w kontenerze backendu tylko do
 odczytu. Nie trafiają do obrazu ani do repozytorium Git.
 
-## Uruchomienie
+## Pierwsze uruchomienie i przebudowa
 
 Należy uruchomić Docker Desktop, a następnie w katalogu projektu wykonać:
 
@@ -30,15 +30,34 @@ Należy uruchomić Docker Desktop, a następnie w katalogu projektu wykonać:
 docker compose up --build
 ```
 
+Polecenie z opcją `--build` jest potrzebne przy pierwszym uruchomieniu oraz po
+zmianie kodu lub zależności. Obraz backendu ma osobną warstwę zależności, więc
+zmiana samego kodu nie powoduje ich ponownej instalacji.
+
+## Zwykłe uruchomienie
+
+Jeżeli obrazy zostały już zbudowane, aplikację należy uruchamiać bez ponownego
+budowania:
+
+```powershell
+docker compose up --detach
+```
+
+Backend zapisuje oczyszczony zbiór testowy w lokalnym katalogu `runtime/`.
+Pierwsze przygotowanie może potrwać kilka sekund, ale kolejne uruchomienia
+korzystają z cache. Katalog jest ignorowany przez Git i podłączony do kontenera
+jako trwały wolumen roboczy.
+
 Po uzyskaniu przez usługi stanu gotowości dostępne są:
 
 - konsola IDS: <http://127.0.0.1:8080>;
 - dokumentacja API: <http://127.0.0.1:8001/docs>;
 - kontrola gotowości: <http://127.0.0.1:8080/health>.
 
-Pierwsze uruchomienie scenariusza demonstracyjnego może potrwać dłużej,
-ponieważ backend wczytuje i przygotowuje lokalne zbiory KDD99. Kolejne
-wywołania korzystają z danych przechowywanych w pamięci procesu.
+Pierwsze uruchomienie może potrwać dłużej, ponieważ backend wczytuje i czyści
+lokalne zbiory KDD99. Cache jest przygotowywany przed zgłoszeniem gotowości
+API, dlatego frontend nie musi czekać na czyszczenie danych po otwarciu strony.
+Kolejne uruchomienia odczytują gotowy oczyszczony test z dysku.
 
 Usługi można uruchomić w tle poleceniem:
 

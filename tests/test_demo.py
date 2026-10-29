@@ -1,5 +1,7 @@
 """Testy przygotowania scenariusza dla interfejsów użytkownika."""
 
+from pathlib import Path
+
 import pandas as pd
 
 import ids_kdd99.demo as demo
@@ -43,7 +45,11 @@ def test_prepares_framework_independent_demo_payload(monkeypatch) -> None:
         training[ATTACK_CLASS_COLUMN],
     )
     service = InferenceService(pipeline, artifact_sha256="b" * 64)
-    monkeypatch.setattr(demo, "load_monitoring_dataset", lambda *_: dataset)
+    monkeypatch.setattr(
+        demo,
+        "load_monitoring_dataset",
+        lambda *_args, **_kwargs: dataset,
+    )
 
     payload = demo.prepare_demo_payload(service)
 
@@ -60,3 +66,96 @@ def test_prepares_framework_independent_demo_payload(monkeypatch) -> None:
         "DoS",
         "Normal",
     ]
+
+
+def test_reuses_cached_cleaned_test_dataset(
+    monkeypatch,
+    tmp_path: Path,
+) -> None:
+    """Drugie wczytanie powinno ominąć kosztowne czyszczenie surowych danych."""
+    training_path = tmp_path / "training"
+    test_path = tmp_path / "test"
+    cache_path = tmp_path / "cache" / "cleaned-test.joblib"
+    training_path.write_text("training", encoding="utf-8")
+    test_path.write_text("test", encoding="utf-8")
+    cleaned = _dataset().iloc[:10].copy()
+    loading_calls = 0
+
+    def load_dataset(_path: Path) -> pd.DataFrame:
+        nonlocal loading_calls
+        loading_calls += 1
+        return _dataset()
+
+    monkeypatch.setattr(demo, "load_kdd_dataset", load_dataset)
+    monkeypatch.setattr(
+        demo,
+        "fit_cleaning_plan",
+        lambda dataset: (dataset, object(), object()),
+    )
+    monkeypatch.setattr(
+        demo,
+        "apply_cleaning_plan",
+        lambda *_args, **_kwargs: (cleaned, object()),
+    )
+
+    first = demo.load_cleaned_test_dataset(
+        training_path,
+        test_path,
+        cache_path,
+    )
+    second = demo.load_cleaned_test_dataset(
+        training_path,
+        test_path,
+        cache_path,
+    )
+
+    expected = demo._portable_cache_frame(cleaned)
+    pd.testing.assert_frame_equal(first, expected)
+    pd.testing.assert_frame_equal(second, expected)
+    assert cache_path.is_file()
+    assert loading_calls == 2
+
+
+def test_cache_converts_optional_arrow_strings_to_portable_objects() -> None:
+    """Cache nie powinien wymagać pyarrow w obrazie produkcyjnym."""
+    dataset = pd.DataFrame({"service": pd.Series(["http"], dtype="string")})
+
+    portable = demo._portable_cache_frame(dataset)
+
+    assert portable["service"].dtype == object
+
+
+def test_invalidates_cache_after_source_file_change(
+    monkeypatch,
+    tmp_path: Path,
+) -> None:
+    """Zmiana pliku źródłowego powinna wymusić ponowne czyszczenie danych."""
+    training_path = tmp_path / "training"
+    test_path = tmp_path / "test"
+    cache_path = tmp_path / "cache.joblib"
+    training_path.write_text("training", encoding="utf-8")
+    test_path.write_text("test", encoding="utf-8")
+    loading_calls = 0
+
+    def load_dataset(_path: Path) -> pd.DataFrame:
+        nonlocal loading_calls
+        loading_calls += 1
+        return _dataset()
+
+    monkeypatch.setattr(demo, "load_kdd_dataset", load_dataset)
+    monkeypatch.setattr(
+        demo,
+        "fit_cleaning_plan",
+        lambda dataset: (dataset, object(), object()),
+    )
+    monkeypatch.setattr(
+        demo,
+        "apply_cleaning_plan",
+        lambda dataset, *_args, **_kwargs: (dataset, object()),
+    )
+
+    demo.load_cleaned_test_dataset(training_path, test_path, cache_path)
+    test_path.write_text("test changed", encoding="utf-8")
+    demo.load_cleaned_test_dataset(training_path, test_path, cache_path)
+
+    assert loading_calls == 4

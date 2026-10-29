@@ -35,6 +35,7 @@ dist/
 /artifacts/
 /models/
 /reports/generated/
+/runtime/
 *.joblib
 *.pkl
 

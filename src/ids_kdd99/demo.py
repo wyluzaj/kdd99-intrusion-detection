@@ -1,8 +1,11 @@
 """Przygotowanie danych demonstracyjnych niezależne od interfejsu."""
 
+import os
+import pickle
 from pathlib import Path
 from typing import Any
 
+import joblib
 import numpy as np
 import pandas as pd
 
@@ -26,6 +29,8 @@ from ids_kdd99.streaming import build_confusion_table, summarize_stream
 
 DEFAULT_TRAINING_PATH = Path("data/raw/kddcup.data_10_percent_corrected")
 DEFAULT_TEST_PATH = Path("data/raw/corrected")
+DEFAULT_DATA_CACHE_PATH = Path("runtime/cache/cleaned-test.joblib")
+DATA_CACHE_VERSION = 2
 STREAM_BATCH_SIZE = 50
 STREAM_INTERVAL_SECONDS = 1
 SIMULATED_EVENTS_PER_SECOND = STREAM_BATCH_SIZE / STREAM_INTERVAL_SECONDS
@@ -51,9 +56,14 @@ def prepare_demo_payload(
     service: InferenceService,
     training_path: str | Path = DEFAULT_TRAINING_PATH,
     test_path: str | Path = DEFAULT_TEST_PATH,
+    data_cache_path: str | Path | None = DEFAULT_DATA_CACHE_PATH,
 ) -> dict[str, Any]:
     """Wykonaj predykcje i przygotuj scenariusz animowany przez frontend."""
-    dataset = load_monitoring_dataset(training_path, test_path)
+    dataset = load_monitoring_dataset(
+        training_path,
+        test_path,
+        data_cache_path=data_cache_path,
+    )
     events = _predict_demo_events(service, dataset)
 
     batches: list[dict[str, object]] = []
@@ -126,8 +136,33 @@ def prepare_demo_payload(
 def load_monitoring_dataset(
     training_path: str | Path,
     test_path: str | Path,
+    data_cache_path: str | Path | None = DEFAULT_DATA_CACHE_PATH,
 ) -> pd.DataFrame:
     """Oczyść test i zbuduj z niego powtarzalny scenariusz monitoringu."""
+    cleaned_test = load_cleaned_test_dataset(
+        training_path,
+        test_path,
+        data_cache_path=data_cache_path,
+    )
+    return build_monitoring_scenario(cleaned_test)
+
+
+def load_cleaned_test_dataset(
+    training_path: str | Path,
+    test_path: str | Path,
+    data_cache_path: str | Path | None = DEFAULT_DATA_CACHE_PATH,
+) -> pd.DataFrame:
+    """Wczytaj oczyszczony test z cache albo przygotuj go ponownie."""
+    training_path = Path(training_path)
+    test_path = Path(test_path)
+    fingerprint = _data_fingerprint(training_path, test_path)
+    cache_path = Path(data_cache_path) if data_cache_path is not None else None
+
+    if cache_path is not None:
+        cached = _read_cleaned_test_cache(cache_path, fingerprint)
+        if cached is not None:
+            return cached
+
     raw_training = load_kdd_dataset(training_path)
     raw_test = load_kdd_dataset(test_path)
     _, cleaning_plan, _ = fit_cleaning_plan(raw_training)
@@ -136,7 +171,82 @@ def load_monitoring_dataset(
         cleaning_plan,
         reference_dataset=raw_training,
     )
-    return build_monitoring_scenario(cleaned_test)
+    cleaned_test = _portable_cache_frame(cleaned_test)
+    if cache_path is not None:
+        _write_cleaned_test_cache(cache_path, fingerprint, cleaned_test)
+    return cleaned_test
+
+
+def _data_fingerprint(
+    training_path: Path,
+    test_path: Path,
+) -> dict[str, object]:
+    """Zbuduj tani podpis źródeł pozwalający unieważnić nieaktualny cache."""
+    return {
+        "version": DATA_CACHE_VERSION,
+        "training": _file_signature(training_path),
+        "test": _file_signature(test_path),
+    }
+
+
+def _file_signature(path: Path) -> dict[str, int]:
+    """Zwróć rozmiar i czas modyfikacji lokalnego pliku danych."""
+    stat = path.stat()
+    return {"size": stat.st_size, "mtime_ns": stat.st_mtime_ns}
+
+
+def _read_cleaned_test_cache(
+    cache_path: Path,
+    fingerprint: dict[str, object],
+) -> pd.DataFrame | None:
+    """Wczytaj wyłącznie zgodny i kompletny cache danych testowych."""
+    if not cache_path.is_file():
+        return None
+    try:
+        payload = joblib.load(cache_path)
+    except (
+        EOFError,
+        ModuleNotFoundError,
+        OSError,
+        TypeError,
+        ValueError,
+        pickle.UnpicklingError,
+    ):
+        return None
+    if not isinstance(payload, dict) or payload.get("fingerprint") != fingerprint:
+        return None
+    dataset = payload.get("dataset")
+    if not isinstance(dataset, pd.DataFrame):
+        return None
+    return dataset
+
+
+def _portable_cache_frame(dataset: pd.DataFrame) -> pd.DataFrame:
+    """Usuń zależność cache od opcjonalnego backendu tekstowego pyarrow."""
+    portable = dataset.copy()
+    for column in portable.columns:
+        if isinstance(portable[column].dtype, pd.StringDtype):
+            portable[column] = portable[column].astype(object)
+    return portable
+
+
+def _write_cleaned_test_cache(
+    cache_path: Path,
+    fingerprint: dict[str, object],
+    dataset: pd.DataFrame,
+) -> None:
+    """Zapisz cache atomowo, aby przerwanie procesu go nie uszkodziło."""
+    cache_path.parent.mkdir(parents=True, exist_ok=True)
+    temporary_path = cache_path.with_name(f".{cache_path.name}.tmp")
+    try:
+        joblib.dump(
+            {"fingerprint": fingerprint, "dataset": dataset},
+            temporary_path,
+            compress=3,
+        )
+        os.replace(temporary_path, cache_path)
+    finally:
+        temporary_path.unlink(missing_ok=True)
 
 
 def _predict_demo_events(

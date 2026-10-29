@@ -1,0 +1,7 @@
+# Bezpośrednie zależności obrazu produkcyjnego backendu.
+# Warstwa jest przebudowywana tylko po zmianie zależności, nie kodu aplikacji.
+fastapi==0.162.0
+joblib==1.6.0
+pandas==3.0.6
+scikit-learn==1.9.1
+uvicorn[standard]==0.54.0

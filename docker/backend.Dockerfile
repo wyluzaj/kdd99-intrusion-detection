@@ -8,10 +8,12 @@ WORKDIR /app
 
 RUN addgroup --system ids && adduser --system --ingroup ids ids
 
+COPY requirements-runtime.txt ./
+RUN python -m pip install --no-cache-dir -r requirements-runtime.txt
+
 COPY pyproject.toml README.md ./
 COPY src ./src
-
-RUN python -m pip install --no-cache-dir .
+RUN python -m pip install --no-cache-dir --no-deps .
 
 USER ids
 
