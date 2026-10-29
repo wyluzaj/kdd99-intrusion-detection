@@ -1,26 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { buildIncidentSnapshot, isScenarioComplete } from "./dashboard";
-import type { DemoBatch, DemoIncident } from "./types";
+import type { DemoIncident, DemoPrediction } from "./types";
 
-const batches: DemoBatch[] = [
-  {
-    time_seconds: 17,
-    record_end: 850,
-    attack_share: 62,
-    attack_class: "Probe",
-    alarm_count: 31,
-    dominant_class_count: 28,
-    confidence: 0.9,
-  },
-  {
-    time_seconds: 18,
-    record_end: 900,
-    attack_share: 72,
-    attack_class: "Probe",
-    alarm_count: 36,
-    dominant_class_count: 33,
-    confidence: 0.96,
-  },
+const predictions: DemoPrediction[] = [
+  { record_number: 848, predicted_class: "Probe", confidence: 0.8 },
+  { record_number: 849, predicted_class: "Probe", confidence: 0.9 },
+  { record_number: 850, predicted_class: "Probe", confidence: 1.0 },
 ];
 
 const incident: DemoIncident = {
@@ -50,22 +35,22 @@ const incident: DemoIncident = {
 
 describe("logika dashboardu", () => {
   it("nie ujawnia końcowych danych aktywnego incydentu", () => {
-    const snapshot = buildIncidentSnapshot(incident, batches, 850);
+    const snapshot = buildIncidentSnapshot(incident, predictions, 850);
 
     expect(snapshot.end_record).toBe(850);
-    expect(snapshot.event_count).toBe(28);
+    expect(snapshot.event_count).toBe(3);
     expect(snapshot.confidence).toBe("90.0%");
     expect(snapshot.evidence.service).toContain("po zakończeniu");
   });
 
   it("nie ujawnia pełnych danych przed zamknięciem epizodu", () => {
-    expect(buildIncidentSnapshot(incident, batches, 1300).evidence.service).toContain(
+    expect(buildIncidentSnapshot(incident, predictions, 1300).evidence.service).toContain(
       "po zakończeniu",
     );
   });
 
   it("zwraca pełne dane po zamknięciu epizodu", () => {
-    expect(buildIncidentSnapshot(incident, batches, 1400)).toBe(incident);
+    expect(buildIncidentSnapshot(incident, predictions, 1400)).toBe(incident);
   });
 
   it("rozpoznaje ostatnią partię jako koniec scenariusza", () => {

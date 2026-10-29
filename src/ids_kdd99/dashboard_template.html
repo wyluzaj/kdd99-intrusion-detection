@@ -136,7 +136,7 @@
       <div class="main-grid">
         <article class="card">
           <h2>Natężenie alarmów w czasie</h2>
-          <p class="subtitle">Czerwony obszar: predykcje ataku · linia przerywana: próg 25% · pasy: incydenty</p>
+          <p class="subtitle">Czerwony obszar: udział indywidualnych wykryć · pasy: incydenty</p>
           <div class="chart-wrap" id="chart"></div>
         </article>
         <article class="card" id="active-card"></article>
@@ -240,11 +240,11 @@
         return `<rect x="${x(start)}" y="${top}" width="${Math.max(3,x(end)-x(start))}" height="${innerH}" fill="${colors[item.attack_class]}" opacity=".09"><title>${item.id} · ${item.attack_class}</title></rect>`;
       }).join("");
       const grid = [0,25,50,75,100].map(value => `<line x1="${left}" x2="${width-right}" y1="${y(value)}" y2="${y(value)}" stroke="#e4e8f0"/><text x="${left-7}" y="${y(value)+4}" text-anchor="end" class="axis-label">${value}%</text>`).join("");
-      el("chart").innerHTML = `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Natężenie alarmów w czasie">${grid}${spans}<line x1="${left}" x2="${width-right}" y1="${y(DATA.threshold)}" y2="${y(DATA.threshold)}" stroke="#dc6803" stroke-width="2" stroke-dasharray="7 5"/><polygon points="${polygon}" fill="#fecdca" opacity=".68"/><polyline points="${linePoints}" fill="none" stroke="#d92d20" stroke-width="3" stroke-linejoin="round"/><text x="${left}" y="${height-7}" class="axis-label">${formatTime(points[0].time_seconds)}</text><text x="${width-right}" y="${height-7}" text-anchor="end" class="axis-label">${formatTime(points.at(-1).time_seconds)}</text></svg>`;
+      el("chart").innerHTML = `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Udział wykryć w czasie">${grid}${spans}<polygon points="${polygon}" fill="#fecdca" opacity=".68"/><polyline points="${linePoints}" fill="none" stroke="#d92d20" stroke-width="3" stroke-linejoin="round"/><text x="${left}" y="${height-7}" class="axis-label">${formatTime(points[0].time_seconds)}</text><text x="${width-right}" y="${height-7}" text-anchor="end" class="axis-label">${formatTime(points.at(-1).time_seconds)}</text></svg>`;
     }
 
     function renderActive(incident) {
-      if (!incident) { el("active-card").innerHTML = '<h2>Aktualna sytuacja</h2><div class="empty"><div><strong>Brak aktywnego zagrożenia</strong><br><br>Ostatnia partia znajduje się poniżej progu alarmowego.</div></div>'; return; }
+      if (!incident) { el("active-card").innerHTML = '<h2>Aktualna sytuacja</h2><div class="empty"><div><strong>Brak aktywnego zagrożenia</strong><br><br>Ostatnie rekordy nie zawierają trwającej serii wykryć.</div></div>'; return; }
       el("active-card").innerHTML = `<h2>Aktualna sytuacja</h2><span class="pill" style="background:${priorityColor(incident.priority)}">${incident.priority}</span><div class="incident-title">${incident.attack_class}</div><div class="facts">Trwa od <strong>${formatTime(incident.start_seconds)}</strong><br>${incident.event_count} alarmów · pewność ${incident.confidence}</div><div class="recommendation"><strong>Zalecane działanie</strong><br>${escapeHtml(incident.recommendation)}</div>`;
     }
 

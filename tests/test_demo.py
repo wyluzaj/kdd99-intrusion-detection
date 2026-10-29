@@ -66,7 +66,11 @@ def test_prepares_framework_independent_demo_payload(monkeypatch) -> None:
     assert payload["batches"][1]["attack_class"] == "DoS"
     assert payload["batches"][1]["alarm_count"] == 50
     assert payload["batches"][1]["dominant_class_count"] == 50
+    assert len(payload["predictions"]) == 100
+    assert payload["predictions"][50]["record_number"] == 51
+    assert payload["predictions"][50]["predicted_class"] == "DoS"
     assert payload["incidents"][0]["attack_class"] == "DoS"
+    assert payload["incidents"][0]["start_record"] == 51
     assert payload["evaluation"]["accuracy"] == 1.0
     assert payload["evaluation"]["confusion"]["row_labels"] == ["DoS", "Normal"]
     assert payload["evaluation"]["confusion"]["column_labels"] == [

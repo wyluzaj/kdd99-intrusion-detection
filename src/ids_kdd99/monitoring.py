@@ -9,7 +9,7 @@ import pandas as pd
 
 @dataclass(frozen=True)
 class ThreatSignal:
-    """Wynik analizy jednej partii predykcji."""
+    """Podsumowanie technicznej partii predykcji."""
 
     attack_class: str | None
     attack_share: float
@@ -28,7 +28,6 @@ class ThreatEpisode:
     event_count: int
     confidence_sum: float
     confidence_count: int
-    normal_batches: int = 0
 
     @property
     def mean_confidence(self) -> float | None:
@@ -55,17 +54,14 @@ class EpisodeEvidence:
 
 def analyze_batch(
     events: pd.DataFrame,
-    minimum_attack_share: float = 0.25,
 ) -> ThreatSignal:
-    """Oceń, czy w partii dominuje sygnał określonego ataku."""
-    if not 0 < minimum_attack_share <= 1:
-        raise ValueError("Próg udziału ataków musi należeć do przedziału (0, 1].")
+    """Podsumuj partię bez używania jej do podejmowania decyzji o wykryciu."""
     if events.empty:
         return ThreatSignal(None, 0.0, 0, 0, None)
 
     alarms = events.loc[events["predicted_class"] != "Normal"]
     attack_share = len(alarms) / len(events)
-    if alarms.empty or attack_share < minimum_attack_share:
+    if alarms.empty:
         return ThreatSignal(None, attack_share, len(alarms), 0, None)
 
     dominant_class = str(alarms["predicted_class"].value_counts().index[0])
@@ -86,14 +82,11 @@ def build_threat_timeline(
     events: pd.DataFrame,
     batch_size: int,
     interval_seconds: float,
-    threshold: float,
     window: int = 500,
 ) -> pd.DataFrame:
-    """Zbuduj przebieg natężenia alarmów i stałego progu alarmowego."""
+    """Zbuduj informacyjny przebieg udziału wykryć w partiach technicznych."""
     if batch_size <= 0 or interval_seconds <= 0:
         raise ValueError("Rozmiar partii i interwał muszą być dodatnie.")
-    if not 0 < threshold <= 1:
-        raise ValueError("Próg alarmowy musi należeć do przedziału (0, 1].")
     if events.empty:
         return pd.DataFrame()
 
@@ -104,7 +97,6 @@ def build_threat_timeline(
     timeline = pd.DataFrame(
         {
             "Natężenie alarmów (%)": suspicious_share,
-            "Próg alarmowy (%)": threshold * 100,
         }
     )
     timeline.index = (timeline.index + 1) * interval_seconds
@@ -165,69 +157,68 @@ def _numeric_summary(
     raise ValueError(f"Nieobsługiwana statystyka: {statistic}.")
 
 
-def advance_episode(
-    active: ThreatEpisode | None,
-    history: list[ThreatEpisode],
-    signal: ThreatSignal,
-    batch_start: int,
-    batch_end: int,
-    normal_batches_to_close: int = 2,
-) -> tuple[ThreatEpisode | None, list[ThreatEpisode]]:
-    """Zaktualizuj aktywny epizod i historię na podstawie nowego sygnału."""
-    if normal_batches_to_close <= 0:
-        raise ValueError("Liczba partii kończących epizod musi być dodatnia.")
-    updated_history = list(history)
+def build_detection_episodes(
+    events: pd.DataFrame,
+) -> list[tuple[ThreatEpisode, int]]:
+    """Połącz sąsiadujące wykrycia tej samej klasy w incydenty operatora.
 
-    if signal.attack_class is None:
+    Każda predykcja inna niż ``Normal`` jest wykryciem. Rekord normalny albo
+    zmiana klasy kończy bieżący incydent. Zwracany ``close_record`` oznacza
+    pierwszy rekord, przy którym incydent nie jest już aktywny.
+    """
+    required = {"sequence_number", "predicted_class"}
+    missing = sorted(required - set(events.columns))
+    if missing:
+        raise ValueError(
+            "Brak kolumn wymaganych do budowania incydentów: "
+            + ", ".join(missing)
+            + "."
+        )
+    if events.empty:
+        return []
+
+    completed: list[tuple[ThreatEpisode, int]] = []
+    active: ThreatEpisode | None = None
+
+    for row in events.itertuples(index=False):
+        record_number = int(row.sequence_number)
+        attack_class = str(row.predicted_class)
+        confidence = getattr(row, "confidence", None)
+        has_confidence = confidence is not None and pd.notna(confidence)
+
+        if attack_class == "Normal":
+            if active is not None:
+                completed.append((active, record_number))
+                active = None
+            continue
+
+        if active is not None and (
+            active.attack_class != attack_class
+            or record_number != active.end_record + 1
+        ):
+            completed.append((active, record_number))
+            active = None
+
+        confidence_value = float(confidence) if has_confidence else 0.0
+        confidence_count = int(has_confidence)
         if active is None:
-            return None, updated_history
-        normal_batches = active.normal_batches + 1
-        if normal_batches < normal_batches_to_close:
-            return replace(active, normal_batches=normal_batches), updated_history
-        updated_history.append(active)
-        return None, updated_history
-
-    confidence_sum = (
-        signal.confidence * signal.dominant_class_count if signal.confidence else 0.0
-    )
-    confidence_count = (
-        signal.dominant_class_count if signal.confidence is not None else 0
-    )
-    if active is None:
-        return (
-            ThreatEpisode(
-                attack_class=signal.attack_class,
-                start_record=batch_start,
-                end_record=batch_end,
-                event_count=signal.dominant_class_count,
-                confidence_sum=confidence_sum,
+            active = ThreatEpisode(
+                attack_class=attack_class,
+                start_record=record_number,
+                end_record=record_number,
+                event_count=1,
+                confidence_sum=confidence_value,
                 confidence_count=confidence_count,
-            ),
-            updated_history,
-        )
+            )
+        else:
+            active = replace(
+                active,
+                end_record=record_number,
+                event_count=active.event_count + 1,
+                confidence_sum=active.confidence_sum + confidence_value,
+                confidence_count=active.confidence_count + confidence_count,
+            )
 
-    if active.attack_class != signal.attack_class:
-        updated_history.append(active)
-        return (
-            ThreatEpisode(
-                attack_class=signal.attack_class,
-                start_record=batch_start,
-                end_record=batch_end,
-                event_count=signal.dominant_class_count,
-                confidence_sum=confidence_sum,
-                confidence_count=confidence_count,
-            ),
-            updated_history,
-        )
-
-    return (
-        replace(
-            active,
-            end_record=batch_end,
-            event_count=active.event_count + signal.dominant_class_count,
-            confidence_sum=active.confidence_sum + confidence_sum,
-            confidence_count=active.confidence_count + confidence_count,
-            normal_batches=0,
-        ),
-        updated_history,
-    )
+    if active is not None:
+        completed.append((active, int(events["sequence_number"].iloc[-1])))
+    return completed

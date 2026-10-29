@@ -26,6 +26,12 @@ export interface DemoBatch {
   confidence: number | null;
 }
 
+export interface DemoPrediction {
+  record_number: number;
+  predicted_class: AttackClass;
+  confidence: number | null;
+}
+
 export interface IncidentEvidence {
   suspicious_records: number;
   protocol: string;
@@ -63,8 +69,8 @@ export interface DemoPayload {
   total_records: number;
   batch_size: number;
   interval_ms: number;
-  threshold: number;
   batches: DemoBatch[];
+  predictions: DemoPrediction[];
   incidents: DemoIncident[];
   evaluation: {
     processed: number;

@@ -42,7 +42,7 @@ VITE_API_URL=http://127.0.0.1:8000
 Monitoring uruchamia się automatycznie i pokazuje:
 
 - postęp scenariusza oraz bieżącą partię 50 rekordów;
-- udział predykcji innych niż `Normal` i próg alarmowy 25%;
+- udział indywidualnych predykcji innych niż `Normal` w ostatniej partii;
 - aktywny incydent z klasą, pewnością i zaleceniem;
 - wykres natężenia alarmów;
 - ostatnie wykryte epizody.
@@ -52,7 +52,8 @@ Przyciski pozwalają wstrzymać, wznowić i rozpocząć demonstrację od począt
 ### Rejestr incydentów
 
 Rejestr zawiera jeden wpis dla całego epizodu, a nie osobny alarm dla każdego
-rekordu. Operator może potwierdzić incydent i zamknąć go po zakończeniu
+rekordu. Każda predykcja ataku jest jednak wykryciem, a wpis łączy wyłącznie
+sąsiadujące wykrycia tej samej klasy. Operator może potwierdzić incydent i zamknąć go po zakończeniu
 epizodu. Statusy są stanem lokalnej sesji przeglądarki i nie są jeszcze
 zapisywane w bazie danych.
 

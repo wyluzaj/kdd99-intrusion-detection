@@ -5,16 +5,15 @@ import pytest
 
 from ids_kdd99.monitoring import (
     ThreatEpisode,
-    ThreatSignal,
-    advance_episode,
     analyze_batch,
+    build_detection_episodes,
     build_threat_timeline,
     summarize_episode_evidence,
 )
 
 
-def test_recognizes_dominant_attack_above_threshold() -> None:
-    """Partia z dużym udziałem alarmów powinna zwrócić sygnał ataku."""
+def test_summarizes_dominant_attack_without_detection_threshold() -> None:
+    """Partia służy wyłącznie do podsumowania indywidualnych wykryć."""
     events = pd.DataFrame(
         {
             "predicted_class": ["Normal", "DoS", "DoS", "Probe"],
@@ -22,7 +21,7 @@ def test_recognizes_dominant_attack_above_threshold() -> None:
         }
     )
 
-    signal = analyze_batch(events, minimum_attack_share=0.5)
+    signal = analyze_batch(events)
 
     assert signal.attack_class == "DoS"
     assert signal.attack_share == 0.75
@@ -31,8 +30,8 @@ def test_recognizes_dominant_attack_above_threshold() -> None:
     assert signal.confidence == pytest.approx(0.9)
 
 
-def test_treats_sparse_alerts_as_normal_state() -> None:
-    """Pojedynczy alarm poniżej progu nie powinien rozpoczynać epizodu."""
+def test_preserves_single_detection_in_batch_summary() -> None:
+    """Pojedyncze wykrycie nie może zostać odrzucone z powodu udziału w partii."""
     events = pd.DataFrame(
         {
             "predicted_class": ["Normal", "Normal", "Normal", "Probe"],
@@ -40,16 +39,17 @@ def test_treats_sparse_alerts_as_normal_state() -> None:
         }
     )
 
-    signal = analyze_batch(events, minimum_attack_share=0.5)
+    signal = analyze_batch(events)
 
-    assert signal.attack_class is None
+    assert signal.attack_class == "Probe"
     assert signal.attack_share == 0.25
     assert signal.alarm_count == 1
-    assert signal.dominant_class_count == 0
+    assert signal.dominant_class_count == 1
+    assert signal.confidence == pytest.approx(0.6)
 
 
-def test_builds_percentage_timeline_with_alarm_threshold() -> None:
-    """Wykres powinien pokazywać procent ruchu i czas zamiast numeru partii."""
+def test_builds_informational_percentage_timeline_without_threshold() -> None:
+    """Agregacja wykresu nie może wprowadzać progu decyzyjnego."""
     events = pd.DataFrame(
         {
             "sequence_number": [1, 2, 3, 4],
@@ -57,12 +57,12 @@ def test_builds_percentage_timeline_with_alarm_threshold() -> None:
         }
     )
 
-    timeline = build_threat_timeline(events, 2, 0.5, 0.25)
+    timeline = build_threat_timeline(events, 2, 0.5)
 
     assert list(timeline.index) == [0.5, 1.0]
     assert timeline.index.name == "Czas symulacji [s]"
     assert list(timeline["Natężenie alarmów (%)"]) == [50.0, 100.0]
-    assert list(timeline["Próg alarmowy (%)"]) == [25.0, 25.0]
+    assert list(timeline.columns) == ["Natężenie alarmów (%)"]
 
 
 def test_summarizes_evidence_for_selected_episode() -> None:
@@ -95,39 +95,52 @@ def test_summarizes_evidence_for_selected_episode() -> None:
     assert evidence.mean_syn_error_rate == pytest.approx(0.7)
 
 
-def test_opens_updates_and_closes_episode_after_two_normal_batches() -> None:
-    """Epizod powinien przetrwać krótką przerwę i trafić do historii."""
-    attack = ThreatSignal("DoS", 0.8, 8, 8, 0.9)
-    normal = ThreatSignal(None, 0.0, 0, 0, None)
-
-    active, history = advance_episode(None, [], attack, 1, 10)
-    active, history = advance_episode(active, history, attack, 11, 20)
-    active, history = advance_episode(active, history, normal, 21, 30)
-
-    assert active is not None
-    assert active.event_count == 16
-    assert active.mean_confidence == pytest.approx(0.9)
-    assert not history
-
-    active, history = advance_episode(active, history, normal, 31, 40)
-
-    assert active is None
-    assert len(history) == 1
-    assert history[0].end_record == 20
-
-
-def test_switching_attack_class_closes_previous_episode() -> None:
-    """Zmiana dominującego ataku powinna rozpocząć nowy epizod."""
-    active = ThreatEpisode("Probe", 1, 10, 7, 6.3, 7)
-
-    current, history = advance_episode(
-        active,
-        [],
-        ThreatSignal("R2L", 0.6, 6, 6, 0.8),
-        11,
-        20,
+def test_builds_incidents_from_each_individual_detection() -> None:
+    """Normalny rekord i zmiana klasy powinny rozdzielać incydenty."""
+    events = pd.DataFrame(
+        {
+            "sequence_number": [1, 2, 3, 4, 5, 6, 7],
+            "predicted_class": [
+                "Normal",
+                "U2R",
+                "Normal",
+                "DoS",
+                "DoS",
+                "Probe",
+                "Normal",
+            ],
+            "confidence": [0.99, 0.71, 0.98, 0.8, 0.9, 0.75, 0.99],
+        }
     )
 
-    assert history == [active]
-    assert current is not None
-    assert current.attack_class == "R2L"
+    episodes = build_detection_episodes(events)
+
+    ranges = [
+        (item.attack_class, item.start_record, item.end_record) for item, _ in episodes
+    ]
+    assert ranges == [
+        ("U2R", 2, 2),
+        ("DoS", 4, 5),
+        ("Probe", 6, 6),
+    ]
+    assert [close_record for _, close_record in episodes] == [3, 6, 7]
+    assert episodes[0][0].event_count == 1
+    assert episodes[0][0].mean_confidence == pytest.approx(0.71)
+
+
+def test_keeps_final_single_detection_as_incident() -> None:
+    """Atak w ostatnim rekordzie również musi utworzyć incydent."""
+    events = pd.DataFrame(
+        {
+            "sequence_number": [1, 2],
+            "predicted_class": ["Normal", "R2L"],
+            "confidence": [0.99, 0.63],
+        }
+    )
+
+    episodes = build_detection_episodes(events)
+
+    assert len(episodes) == 1
+    assert episodes[0][0].attack_class == "R2L"
+    assert episodes[0][0].start_record == 2
+    assert episodes[0][1] == 2

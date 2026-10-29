@@ -24,11 +24,9 @@ const TARGET_PLAYBACK_DURATION_MS = 90_000;
 function Timeline({
   batches,
   currentIndex,
-  threshold,
 }: {
   batches: DemoBatch[];
   currentIndex: number;
-  threshold: number;
 }) {
   const width = 1000;
   const height = 250;
@@ -43,21 +41,18 @@ function Timeline({
     .join(" ");
   const lastX =
     batches.length === 1 ? 0 : (currentIndex / (batches.length - 1)) * width;
-  const thresholdY = plotHeight - (threshold / 100) * plotHeight + 24;
   const area = points ? `0,${plotHeight + 24} ${points} ${lastX},${plotHeight + 24}` : "";
 
   return (
-    <div className="chart-wrap" aria-label="Natężenie alarmów w czasie">
+    <div className="chart-wrap" aria-label="Udział wykryć w czasie">
       <div className="chart-legend">
-        <span><i className="legend-line" />Natężenie alarmów</span>
-        <span><i className="legend-threshold" />Próg {threshold}%</span>
+        <span><i className="legend-line" />Udział wykryć</span>
       </div>
       <svg viewBox={`0 0 ${width} ${height}`} role="img">
         {[25, 50, 75, 100].map((value) => {
           const y = plotHeight - (value / 100) * plotHeight + 24;
           return <line key={value} x1="0" y1={y} x2={width} y2={y} className="grid-line" />;
         })}
-        <line x1="0" y1={thresholdY} x2={width} y2={thresholdY} className="threshold-line" />
         {area && <polygon points={area} className="chart-area" />}
         {points && <polyline points={points} className="chart-line" />}
         <line x1={lastX} y1="18" x2={lastX} y2={plotHeight + 24} className="cursor-line" />
@@ -220,7 +215,7 @@ function App() {
     return data.demo.incidents
       .filter((item) => item.start_record <= current.record_end)
       .map((item) =>
-        buildIncidentSnapshot(item, data.demo.batches, current.record_end),
+        buildIncidentSnapshot(item, data.demo.predictions, current.record_end),
       );
   }, [current, data]);
   const activeIncident = visibleIncidents.find(
@@ -340,20 +335,20 @@ function App() {
           <>
             <section className="metrics-grid">
               <Metric label="Przetworzone rekordy" value={number.format(current.record_end)} detail={`${progress.toFixed(0)}% scenariusza`} />
-              <Metric label="Natężenie alarmów" value={`${current.attack_share.toFixed(0)}%`} detail={`próg alarmowy ${data.demo.threshold}%`} tone={current.attack_share >= data.demo.threshold ? "danger" : "good"} />
+              <Metric label="Wykrycia w ostatniej partii" value={number.format(current.alarm_count)} detail={`${current.attack_share.toFixed(0)}% z ${data.demo.batch_size} rekordów`} tone={current.alarm_count ? "danger" : "good"} />
               <Metric label="Otwarte incydenty" value={activeIncident ? "1" : "0"} detail={activeIncident ? `${activeIncident.attack_class} wymaga uwagi` : "brak aktywnych zagrożeń"} tone={activeIncident ? "danger" : "good"} />
-              <Metric label="Bieżący sygnał" value={current.attack_class ?? "Normal"} detail={current.confidence ? `${(current.confidence * 100).toFixed(1)}% pewności` : "ruch poniżej progu"} tone={current.attack_class ? "danger" : "good"} />
+              <Metric label="Dominująca klasa wykryć" value={current.attack_class ?? "Normal"} detail={current.confidence ? `${(current.confidence * 100).toFixed(1)}% średniej pewności` : "brak wykryć w ostatniej partii"} tone={current.attack_class ? "danger" : "good"} />
             </section>
 
             <section className="monitor-grid">
               <div className="panel chart-panel">
-                <div className="panel-heading"><div><p className="eyebrow">TELEMETRIA</p><h2>Natężenie alarmów</h2></div><span className="live-badge"><i /> LIVE</span></div>
-                <Timeline batches={data.demo.batches} currentIndex={currentIndex} threshold={data.demo.threshold} />
-                <p className="panel-note">Każdy punkt reprezentuje partię {data.demo.batch_size} rekordów. Przekroczenie linii progowej rozpoczyna analizę incydentu.</p>
+                <div className="panel-heading"><div><p className="eyebrow">TELEMETRIA</p><h2>Udział wykryć w strumieniu</h2></div></div>
+                <Timeline batches={data.demo.batches} currentIndex={currentIndex} />
+                <p className="panel-note">Każdy rekord jest klasyfikowany osobno. Punkty agregują po {data.demo.batch_size} rekordów wyłącznie na potrzeby płynnej prezentacji.</p>
               </div>
               <div className="side-stack">
                 {activeIncident ? <IncidentCard incident={activeIncident} active /> : (
-                  <article className="all-clear"><span>✓</span><h3>Brak aktywnego incydentu</h3><p>Ruch pozostaje poniżej ustalonego progu alarmowego.</p></article>
+                  <article className="all-clear"><span>✓</span><h3>Brak aktywnego incydentu</h3><p>Ostatnie rekordy nie zawierają trwającej serii wykryć.</p></article>
                 )}
                 <article className="panel evidence-panel">
                   <p className="eyebrow">BIEŻĄCA PARTIA</p>
@@ -364,7 +359,7 @@ function App() {
 
             <section className="panel recent-panel">
               <div className="panel-heading"><div><p className="eyebrow">HISTORIA</p><h2>Ostatnie wykrycia</h2></div><button className="text-button" onClick={() => setView("incidents")}>Pokaż rejestr →</button></div>
-              {visibleIncidents.length ? <div className="recent-list">{visibleIncidents.slice(-3).reverse().map((incident) => <IncidentCard key={incident.id} incident={incident} />)}</div> : <p className="empty">Pierwsze wykrycie pojawi się po przekroczeniu progu alarmowego.</p>}
+              {visibleIncidents.length ? <div className="recent-list">{visibleIncidents.slice(-3).reverse().map((incident) => <IncidentCard key={incident.id} incident={incident} />)}</div> : <p className="empty">Pierwsze wykrycie pojawi się po sklasyfikowaniu rekordu jako atak.</p>}
             </section>
           </>
         )}

@@ -34,7 +34,7 @@ OpenAPI jest dostępna pod `http://127.0.0.1:8000/docs`, a surowy schemat pod
 | `GET` | `/api/v1/test-sessions` | Historia sesji bieżącego procesu |
 | `GET` | `/api/v1/test-sessions/{id}` | Stan i postęp sesji |
 | `GET` | `/api/v1/test-sessions/{id}/result` | Wynik zakończonej sesji |
-| `GET` | `/api/v1/demo` | Zagregowany scenariusz dla konsoli React |
+| `GET` | `/api/v1/demo` | Scenariusz z indywidualnymi predykcjami i incydentami dla konsoli React |
 | `POST` | `/api/v1/predict` | Predykcja jednego rekordu |
 | `POST` | `/api/v1/predict/batch` | Predykcja partii od 1 do 1000 rekordów |
 
@@ -115,6 +115,11 @@ katalog trybów, następnie tworzy sesję, odpytuje jej rzeczywisty postęp i po
 wynik dopiero po zakończeniu obliczeń. Czas odtwarzania jest automatycznie
 dopasowany do liczby partii, aby pełny zbiór nie wymagał kilkudziesięciu minut
 oczekiwania, natomiast wartości czasu na osi nadal oznaczają czas symulowany.
+
+Wynik zawiera tablicę `predictions` z numerem rekordu, przewidzianą klasą i
+pewnością każdej indywidualnej decyzji. Tablica `batches` jest wyłącznie
+podsumowaniem technicznych grup po 50 rekordów używanym do tempa odtwarzania.
+Nie istnieje próg udziału ataków wymagany do utworzenia wykrycia.
 
 ## Konfiguracja
 

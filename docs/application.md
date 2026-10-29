@@ -42,17 +42,17 @@ joblib nie służy do bezpiecznego wczytywania obcych plików.
 
 ## Obsługa
 
-Po otwarciu aplikacji monitoring uruchamia się automatycznie. Rekordy testowe
-są układane w powtarzalny scenariusz zawierający okresy normalnego ruchu oraz
-oddzielne fazy `Probe`, `DoS`, `R2L` i `U2R`. Każda predykcja nadal powstaje na
-podstawie rzeczywistego rekordu zbioru `corrected`; etykieta służy jedynie do
-przygotowania kolejności demonstracji i nie jest przekazywana modelowi.
+Po wybraniu trybu aplikacja analizuje spójny fragment albo cały oczyszczony
+zbiór `corrected`, bez przestawiania rekordów. Każdy rekord jest klasyfikowany
+osobno. Predykcja inna niż `Normal` natychmiast tworzy wykrycie, również gdy
+jest to pojedyncze `R2L` albo `U2R`.
 
-Aplikacja przetwarza 50 rekordów co sekundę, czyli symuluje 50 zdarzeń na
-sekundę. Epizod rozpoczyna się, gdy co najmniej 25% predykcji w partii stanowią
-alarmy. Kończy się po dwóch kolejnych partiach poniżej progu.
+Sąsiadujące wykrycia tej samej klasy są łączone w jeden incydent operatora.
+Rekord `Normal` albo zmiana klasy kończy poprzedni incydent. Partie po 50
+rekordów sterują wyłącznie tempem animacji i nie wpływają na decyzję modelu.
 
-Użytkownik nie wybiera liczby rekordów. Może:
+Użytkownik wybiera krótki fragment 5000 rekordów, rozszerzony fragment 10 000
+rekordów albo pełny zbiór testowy. Następnie może:
 
 - wstrzymać i wznowić strumień,
 - rozpocząć scenariusz od początku,
@@ -65,11 +65,11 @@ Zakładka **Centrum operacyjne** pokazuje:
 - kartę aktywnego incydentu z zalecanym działaniem,
 - kolejkę incydentów ze statusem operatora,
 - szczegóły i zagregowane dowody z analizowanych rekordów,
-- wykres natężenia alarmów z progiem i okresami incydentów.
+- informacyjny wykres udziału wykryć i okresy incydentów.
 
 Każdy punkt wykresu odpowiada jednej partii 50 rekordów. Czerwony obszar
-pokazuje udział predykcji innych niż `Normal`, przerywana linia stały próg
-alarmowy 25%, a kolorowe pasy okresy wykrytych incydentów. Wykres nie
+pokazuje udział predykcji innych niż `Normal`, a kolorowe pasy okresy wykrytych
+incydentów. Nie jest to próg decyzyjny. Wykres nie
 przedstawia przepustowości ani liczby rzeczywistych pakietów w sieci.
 
 Zakładka **Rejestr incydentów** przedstawia jeden wiersz dla całego okresu
