@@ -1,13 +1,26 @@
-import type { DashboardData, DemoPayload, HealthResponse, ModelInfo } from "./types";
+import type {
+  ApplicationData,
+  DemoPayload,
+  HealthResponse,
+  ModelInfo,
+  TestMode,
+  TestModesResponse,
+  TestSession,
+} from "./types";
 
 const API_URL = (import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000").replace(
   /\/$/,
   "",
 );
 
-async function getJson<T>(path: string): Promise<T> {
+async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${API_URL}${path}`, {
-    headers: { Accept: "application/json" },
+    ...init,
+    headers: {
+      Accept: "application/json",
+      ...(init?.body ? { "Content-Type": "application/json" } : {}),
+      ...init?.headers,
+    },
   });
   if (!response.ok) {
     let detail: string | undefined;
@@ -22,11 +35,26 @@ async function getJson<T>(path: string): Promise<T> {
   return (await response.json()) as T;
 }
 
-export async function loadDashboard(): Promise<DashboardData> {
-  const [health, model, demo] = await Promise.all([
-    getJson<HealthResponse>("/health"),
-    getJson<ModelInfo>("/api/v1/model"),
-    getJson<DemoPayload>("/api/v1/demo"),
+export async function loadApplication(): Promise<ApplicationData> {
+  const [health, model, testModes] = await Promise.all([
+    requestJson<HealthResponse>("/health"),
+    requestJson<ModelInfo>("/api/v1/model"),
+    requestJson<TestModesResponse>("/api/v1/test-modes"),
   ]);
-  return { health, model, demo };
+  return { health, model, testModes: testModes.modes };
+}
+
+export function createTestSession(mode: TestMode): Promise<TestSession> {
+  return requestJson<TestSession>("/api/v1/test-sessions", {
+    method: "POST",
+    body: JSON.stringify({ mode }),
+  });
+}
+
+export function getTestSession(sessionId: string): Promise<TestSession> {
+  return requestJson<TestSession>(`/api/v1/test-sessions/${sessionId}`);
+}
+
+export function getTestSessionResult(sessionId: string): Promise<DemoPayload> {
+  return requestJson<DemoPayload>(`/api/v1/test-sessions/${sessionId}/result`);
 }

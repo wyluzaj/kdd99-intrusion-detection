@@ -140,6 +140,23 @@ dt { color: #6b8298; font-size: 11px; } dd { margin: 0; color: #c8d7e6; font-siz
 .class-bars i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #168f88, var(--cyan)); }
 .class-bars b { color: #cbd9e7; text-align: right; }
 
+.test-launcher { display: grid; gap: 20px; }
+.test-intro { max-width: 760px; padding: 8px 0 2px; }
+.test-intro h2 { font-size: 24px; }
+.test-intro > p:not(.eyebrow) { margin: 12px 0 0; color: #7890a7; font-size: 13px; line-height: 1.65; }
+.test-mode-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.test-mode-card { min-height: 270px; padding: 24px; border: 1px solid var(--line); border-radius: 12px; background: linear-gradient(150deg, rgba(17, 34, 53, .92), rgba(10, 24, 38, .96)); display: flex; flex-direction: column; justify-content: space-between; gap: 24px; }
+.test-mode-card:hover { border-color: rgba(51,214,197,.32); transform: translateY(-2px); transition: .2s ease; }
+.test-mode-card h3 { margin: 18px 0 9px; font-size: 18px; }
+.test-mode-card p { margin: 0; color: #7890a7; font-size: 12px; line-height: 1.6; }
+.test-mode-card button { width: 100%; padding: 11px 14px; border-radius: 8px; cursor: pointer; }
+.test-mode-card button:disabled { opacity: .45; cursor: not-allowed; }
+.record-count { display: inline-block; padding: 5px 8px; border-radius: 6px; color: var(--cyan); background: var(--cyan-soft); font-size: 10px; font-weight: 700; letter-spacing: .06em; }
+.session-progress { padding: 22px; border: 1px solid rgba(51,214,197,.25); border-radius: 12px; background: rgba(51,214,197,.05); }
+.session-progress .progress-track { margin-top: 18px; }
+.session-progress strong { color: var(--cyan); font-size: 22px; }
+.session-progress > p { margin: 12px 0 0; color: #7890a7; font-size: 11px; }
+
 .state-screen { min-height: 100vh; display: grid; place-content: center; justify-items: center; padding: 30px; text-align: center; }
 .state-screen h1 { margin-top: 22px; }
 .state-screen p { max-width: 500px; color: #7890a7; }
@@ -160,6 +177,7 @@ dt { color: #6b8298; font-size: 11px; } dd { margin: 0; color: #c8d7e6; font-siz
   .sidebar-footer div { display: none; }
   .metrics-grid { grid-template-columns: repeat(2, 1fr); }
   .monitor-grid { grid-template-columns: 1fr; }
+  .test-mode-grid { grid-template-columns: 1fr; }
   .sidebar-footer { justify-content: center; }
   .registry-row { grid-template-columns: 160px 1fr; }
   .status, .row-actions { justify-self: start; }

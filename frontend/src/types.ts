@@ -86,4 +86,44 @@ export interface DashboardData {
   demo: DemoPayload;
 }
 
+export type TestMode = "guided" | "random_window" | "full_test";
+
+export interface TestModeInfo {
+  mode: TestMode;
+  name: string;
+  description: string;
+  record_count: number;
+  available: boolean;
+}
+
+export interface TestModesResponse {
+  modes: TestModeInfo[];
+}
+
+export interface ApplicationData {
+  health: HealthResponse;
+  model: ModelInfo;
+  testModes: TestModeInfo[];
+}
+
+export type TestSessionStatus = "queued" | "running" | "completed" | "failed";
+
+export interface TestSession {
+  session_id: string;
+  mode: TestMode;
+  seed: number | null;
+  source_start: number | null;
+  source_end: number | null;
+  status: TestSessionStatus;
+  stage: string;
+  progress_percent: number;
+  processed_records: number;
+  total_records: number;
+  created_at: string;
+  started_at: string | null;
+  completed_at: string | null;
+  error: string | null;
+  result_available: boolean;
+}
+
 export type IncidentStatus = "Nowy" | "Potwierdzony" | "Zamknięty";
