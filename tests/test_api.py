@@ -1,6 +1,8 @@
 """Testy kontraktu HTTP backendu IDS."""
 
 from collections.abc import Iterator
+from threading import Event
+from time import sleep
 from unittest.mock import Mock
 
 import pandas as pd
@@ -45,6 +47,46 @@ def _make_record(index: int = 0) -> dict[str, object]:
     record["service"] = ("http", "domain_u", "private")[index % 3]
     record["flag"] = ("SF", "S0", "REJ")[index % 3]
     return record
+
+
+def _session_result_payload(total_records: int = 100) -> dict[str, object]:
+    """Utwórz minimalny poprawny wynik gotowej sesji analizy."""
+    return {
+        "test": {
+            "mode": "full_test",
+            "seed": None,
+            "source_start": 1,
+            "source_end": total_records,
+        },
+        "total_records": total_records,
+        "batch_size": 50,
+        "interval_ms": 1000,
+        "threshold": 25.0,
+        "batches": [],
+        "incidents": [],
+        "evaluation": {
+            "processed": total_records,
+            "accuracy": 1.0,
+            "missed_attacks": 0,
+            "false_alarms": 0,
+            "class_counts": {"Normal": total_records},
+            "confusion": {
+                "row_labels": ["Normal"],
+                "column_labels": ["Normal"],
+                "values": [[total_records]],
+            },
+        },
+    }
+
+
+def _wait_for_session(client: TestClient, session_id: str) -> dict[str, object]:
+    """Odpytuj krótko API, aż zadanie w tle osiągnie stan końcowy."""
+    for _ in range(100):
+        payload = client.get(f"/api/v1/test-sessions/{session_id}").json()
+        if payload["status"] in {"completed", "failed"}:
+            return payload
+        sleep(0.01)
+    raise AssertionError("Sesja API nie zakończyła się w oczekiwanym czasie.")
 
 
 @pytest.fixture(scope="module")
@@ -116,6 +158,95 @@ def test_exposes_available_test_modes(client: TestClient, monkeypatch) -> None:
     ]
     assert [item["record_count"] for item in modes] == [4_900, 10_000, 12_000]
     assert all(item["available"] for item in modes)
+
+
+def test_runs_selected_test_as_background_session(
+    client: TestClient,
+    monkeypatch,
+) -> None:
+    """Utworzenie sesji powinno szybko zwrócić ID, status i oddzielny wynik."""
+    dataset = pd.DataFrame({"value": range(100)})
+    result_payload = _session_result_payload()
+    monkeypatch.setattr(
+        "ids_kdd99.api.load_cleaned_test_dataset",
+        Mock(return_value=dataset),
+    )
+    monkeypatch.setattr(
+        "ids_kdd99.api.prepare_selected_test_payload",
+        Mock(return_value=result_payload),
+    )
+
+    created = client.post(
+        "/api/v1/test-sessions",
+        json={"mode": "full_test"},
+    )
+
+    assert created.status_code == 202
+    created_payload = created.json()
+    session_id = created_payload["session_id"]
+    assert created_payload["mode"] == "full_test"
+    assert created_payload["total_records"] == 100
+
+    completed = _wait_for_session(client, session_id)
+    assert completed["status"] == "completed"
+    assert completed["progress_percent"] == 100.0
+    assert completed["result_available"]
+
+    result = client.get(f"/api/v1/test-sessions/{session_id}/result")
+    assert result.status_code == 200
+    assert result.json() == result_payload
+
+    history = client.get("/api/v1/test-sessions")
+    assert history.status_code == 200
+    assert history.json()["sessions"][0]["session_id"] == session_id
+
+
+def test_rejects_second_active_api_session(
+    client: TestClient,
+    monkeypatch,
+) -> None:
+    """API nie powinno uruchamiać dwóch kosztownych analiz jednocześnie."""
+    started = Event()
+    release = Event()
+
+    def blocking_prepare(*_args):
+        started.set()
+        release.wait(timeout=2)
+        return _session_result_payload()
+
+    monkeypatch.setattr(
+        "ids_kdd99.api.load_cleaned_test_dataset",
+        Mock(return_value=pd.DataFrame({"value": range(100)})),
+    )
+    monkeypatch.setattr(
+        "ids_kdd99.api.prepare_selected_test_payload",
+        blocking_prepare,
+    )
+
+    first = client.post("/api/v1/test-sessions", json={"mode": "full_test"})
+    assert first.status_code == 202
+    assert started.wait(timeout=1)
+
+    try:
+        pending_result = client.get(
+            f"/api/v1/test-sessions/{first.json()['session_id']}/result"
+        )
+        second = client.post(
+            "/api/v1/test-sessions",
+            json={"mode": "full_test"},
+        )
+
+        assert pending_result.status_code == 409
+        assert second.status_code == 409
+    finally:
+        release.set()
+
+
+def test_reports_unknown_session(client: TestClient) -> None:
+    """Nieznany identyfikator powinien zwracać stabilne HTTP 404."""
+    response = client.get("/api/v1/test-sessions/not-found")
+
+    assert response.status_code == 404
 
 
 def test_predicts_batch(client: TestClient) -> None:

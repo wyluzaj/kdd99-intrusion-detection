@@ -3,7 +3,7 @@
 import os
 import pickle
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
 import joblib
 import numpy as np
@@ -36,6 +36,7 @@ DEFAULT_TRAINING_PATH = Path("data/raw/kddcup.data_10_percent_corrected")
 DEFAULT_TEST_PATH = Path("data/raw/corrected")
 DEFAULT_DATA_CACHE_PATH = Path("runtime/cache/cleaned-test.joblib")
 DATA_CACHE_VERSION = 2
+PREDICTION_CHUNK_SIZE = 1_000
 STREAM_BATCH_SIZE = 50
 STREAM_INTERVAL_SECONDS = 1
 SIMULATED_EVENTS_PER_SECOND = STREAM_BATCH_SIZE / STREAM_INTERVAL_SECONDS
@@ -57,6 +58,13 @@ PRIORITIES = {
 }
 
 
+class ProgressCallback(Protocol):
+    """Kontrakt raportowania postępu długiej analizy."""
+
+    def __call__(self, stage: str, processed: int, total: int) -> None:
+        """Przekaż etap oraz liczbę sklasyfikowanych rekordów."""
+
+
 def prepare_demo_payload(
     service: InferenceService,
     training_path: str | Path = DEFAULT_TRAINING_PATH,
@@ -69,7 +77,7 @@ def prepare_demo_payload(
         test_path,
         data_cache_path=data_cache_path,
     )
-    return _prepare_selected_test_payload(
+    return prepare_selected_test_payload(
         service,
         TestSelection(
             mode=TestMode.GUIDED,
@@ -88,6 +96,7 @@ def prepare_test_payload(
     training_path: str | Path = DEFAULT_TRAINING_PATH,
     test_path: str | Path = DEFAULT_TEST_PATH,
     data_cache_path: str | Path | None = DEFAULT_DATA_CACHE_PATH,
+    progress_callback: ProgressCallback | None = None,
 ) -> dict[str, Any]:
     """Przygotuj analizę danych wybranych w jednym z dostępnych trybów."""
     cleaned_test = load_cleaned_test_dataset(
@@ -96,15 +105,22 @@ def prepare_test_payload(
         data_cache_path=data_cache_path,
     )
     selection = select_test_dataset(cleaned_test, mode, seed)
-    return _prepare_selected_test_payload(service, selection)
+    return prepare_selected_test_payload(service, selection, progress_callback)
 
 
-def _prepare_selected_test_payload(
+def prepare_selected_test_payload(
     service: InferenceService,
     selection: TestSelection,
+    progress_callback: ProgressCallback | None = None,
 ) -> dict[str, Any]:
     """Wykonaj predykcje i zbuduj odpowiedź dla wybranego zestawu."""
-    events = _predict_demo_events(service, selection.dataset)
+    events = _predict_demo_events(
+        service,
+        selection.dataset,
+        progress_callback=progress_callback,
+    )
+    if progress_callback is not None:
+        progress_callback("aggregation", len(events), len(events))
 
     batches: list[dict[str, object]] = []
     active: ThreatEpisode | None = None
@@ -298,10 +314,19 @@ def _write_cleaned_test_cache(
 def _predict_demo_events(
     service: InferenceService,
     dataset: pd.DataFrame,
+    progress_callback: ProgressCallback | None = None,
 ) -> pd.DataFrame:
     """Połącz predykcje usługi z kontekstem znanym w demonstracji."""
     features, actual_classes = split_features_and_target(dataset)
-    predictions = service.predict_frame(features)
+    predictions = []
+    total = len(features)
+    if progress_callback is not None:
+        progress_callback("prediction", 0, total)
+    for start in range(0, total, PREDICTION_CHUNK_SIZE):
+        stop = min(start + PREDICTION_CHUNK_SIZE, total)
+        predictions.extend(service.predict_frame(features.iloc[start:stop]))
+        if progress_callback is not None:
+            progress_callback("prediction", stop, total)
     predicted_classes = [prediction.predicted_class for prediction in predictions]
     confidence = [prediction.confidence for prediction in predictions]
     return pd.DataFrame(

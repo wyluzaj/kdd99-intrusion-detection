@@ -30,6 +30,10 @@ OpenAPI jest dostępna pod `http://127.0.0.1:8000/docs`, a surowy schemat pod
 | `GET` | `/health` | Gotowość procesu i wersja aktywnego modelu |
 | `GET` | `/api/v1/model` | Klasy, cechy, wersja biblioteki i SHA-256 modelu |
 | `GET` | `/api/v1/test-modes` | Katalog dostępnych wariantów danych testowych |
+| `POST` | `/api/v1/test-sessions` | Utworzenie asynchronicznej sesji analizy |
+| `GET` | `/api/v1/test-sessions` | Historia sesji bieżącego procesu |
+| `GET` | `/api/v1/test-sessions/{id}` | Stan i postęp sesji |
+| `GET` | `/api/v1/test-sessions/{id}/result` | Wynik zakończonej sesji |
 | `GET` | `/api/v1/demo` | Zagregowany scenariusz dla konsoli React |
 | `POST` | `/api/v1/predict` | Predykcja jednego rekordu |
 | `POST` | `/api/v1/predict/batch` | Predykcja partii od 1 do 1000 rekordów |
@@ -69,7 +73,40 @@ Tryb losowego okna nie miesza pojedynczych rekordów. Losowana jest wyłącznie
 pozycja początku, a kolejność wewnątrz wybranego fragmentu pozostaje zgodna ze
 zbiorem źródłowym. Metadane wyboru zawierają tryb, ziarno oraz początek i koniec
 zakresu w oczyszczonym zbiorze. Uruchamianie trybu jako osobnej sesji zostanie
-udostępnione przez kolejny kontrakt API.
+udostępnione przez endpoint `POST /api/v1/test-sessions`.
+
+## Sesje analizy
+
+Sesja pozwala uruchomić dłuższą predykcję bez blokowania żądania HTTP. Przykład
+utworzenia powtarzalnego okna:
+
+```json
+{
+  "mode": "random_window",
+  "seed": 42
+}
+```
+
+Jeżeli ziarno dla `random_window` zostanie pominięte, backend wygeneruje nowe i
+zwróci je w odpowiedzi. Dla `guided` używane jest zawsze ziarno 42, a
+`full_test` nie potrzebuje ziarna.
+
+Odpowiedź `202 Accepted` zawiera identyfikator oraz początkowy stan. Frontend
+odpytuje endpoint statusu i pokazuje między innymi:
+
+- etap `queued`, `preparing`, `prediction`, `aggregation` albo stan końcowy;
+- procent postępu;
+- liczbę sklasyfikowanych i wszystkich rekordów;
+- czas rozpoczęcia i zakończenia;
+- informację, czy duży wynik można już pobrać.
+
+Wynik jest dostępny przez osobny endpoint dopiero po zakończeniu. Próba jego
+pobrania wcześniej zwraca `409 Conflict`. Backend dopuszcza jedną aktywną
+sesję, aby wielokrotne kliknięcie nie uruchamiało kilku kosztownych analiz.
+
+Na tym etapie historia ostatnich dziesięciu sesji jest przechowywana w pamięci
+procesu. Restart backendu ją usuwa. Trwałość sesji, incydentów i zmian statusu
+zostanie dodana w warstwie SQLite.
 
 ## Konfiguracja
 

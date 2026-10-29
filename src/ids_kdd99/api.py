@@ -5,6 +5,7 @@ import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
+from secrets import randbelow
 from threading import Lock
 from time import perf_counter
 
@@ -12,6 +13,14 @@ from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from ids_kdd99.analysis_sessions import (
+    AnalysisSessionManager,
+    SessionBusyError,
+    SessionFailedError,
+    SessionNotFoundError,
+    SessionResultNotReadyError,
+    SessionSnapshot,
+)
 from ids_kdd99.api_schemas import (
     BatchPredictionRequest,
     BatchPredictionResponse,
@@ -22,6 +31,9 @@ from ids_kdd99.api_schemas import (
     PredictionResponse,
     TestModeResponse,
     TestModesResponse,
+    TestSessionCreateRequest,
+    TestSessionResponse,
+    TestSessionsResponse,
 )
 from ids_kdd99.demo import (
     DEFAULT_DATA_CACHE_PATH,
@@ -29,10 +41,16 @@ from ids_kdd99.demo import (
     DEFAULT_TRAINING_PATH,
     load_cleaned_test_dataset,
     prepare_demo_payload,
+    prepare_selected_test_payload,
 )
 from ids_kdd99.inference import InferenceService, Prediction
 from ids_kdd99.preprocessing import PreprocessingError
-from ids_kdd99.test_modes import describe_test_modes
+from ids_kdd99.test_modes import (
+    DEFAULT_WINDOW_SEED,
+    TestMode,
+    describe_test_modes,
+    select_test_dataset,
+)
 
 DEFAULT_MODEL_PATH = Path("artifacts/final-model/random_forest.joblib")
 DEFAULT_CORS_ORIGINS = (
@@ -56,6 +74,7 @@ def create_app(service: InferenceService | None = None) -> FastAPI:
         )
         application.state.demo_payload = None
         application.state.demo_lock = Lock()
+        application.state.analysis_sessions = AnalysisSessionManager()
         if _configured_cache_prewarm():
             started_at = perf_counter()
             try:
@@ -72,7 +91,10 @@ def create_app(service: InferenceService | None = None) -> FastAPI:
                 LOGGER.warning(
                     "Nie przygotowano cache: brakuje lokalnych danych KDD99."
                 )
-        yield
+        try:
+            yield
+        finally:
+            application.state.analysis_sessions.shutdown()
 
     application = FastAPI(
         title="KDD99 Intrusion Detection API",
@@ -133,17 +155,7 @@ def create_app(service: InferenceService | None = None) -> FastAPI:
     )
     def test_modes() -> TestModesResponse:
         """Zwróć dostępne warianty danych przed utworzeniem sesji testowej."""
-        try:
-            dataset = load_cleaned_test_dataset(
-                _configured_training_path(),
-                _configured_test_path(),
-                _configured_data_cache_path(),
-            )
-        except FileNotFoundError as error:
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail="Dane testowe są niedostępne.",
-            ) from error
+        dataset = _configured_test_dataset()
         return TestModesResponse(
             modes=[
                 TestModeResponse(
@@ -156,6 +168,104 @@ def create_app(service: InferenceService | None = None) -> FastAPI:
                 for item in describe_test_modes(len(dataset))
             ]
         )
+
+    @application.post(
+        f"{API_PREFIX}/test-sessions",
+        response_model=TestSessionResponse,
+        status_code=status.HTTP_202_ACCEPTED,
+        tags=["tests"],
+    )
+    def create_test_session(
+        configuration: TestSessionCreateRequest,
+        request: Request,
+    ) -> TestSessionResponse:
+        """Utwórz jedną sesję i wykonaj predykcje poza wątkiem żądania."""
+        dataset = _configured_test_dataset()
+        seed = _resolved_seed(configuration.mode, configuration.seed)
+        try:
+            selection = select_test_dataset(dataset, configuration.mode, seed)
+        except ValueError as error:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=str(error),
+            ) from error
+        inference_service = _service(request)
+
+        def run_analysis(progress_callback):
+            return prepare_selected_test_payload(
+                inference_service,
+                selection,
+                progress_callback,
+            )
+
+        try:
+            snapshot = _session_manager(request).create(selection, run_analysis)
+        except SessionBusyError as error:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=str(error),
+            ) from error
+        return _session_response(snapshot)
+
+    @application.get(
+        f"{API_PREFIX}/test-sessions",
+        response_model=TestSessionsResponse,
+        tags=["tests"],
+    )
+    def list_test_sessions(request: Request) -> TestSessionsResponse:
+        """Zwróć ograniczoną historię sesji bieżącego procesu API."""
+        return TestSessionsResponse(
+            sessions=[
+                _session_response(item) for item in _session_manager(request).list()
+            ]
+        )
+
+    @application.get(
+        f"{API_PREFIX}/test-sessions/{{session_id}}",
+        response_model=TestSessionResponse,
+        tags=["tests"],
+    )
+    def test_session_status(
+        session_id: str,
+        request: Request,
+    ) -> TestSessionResponse:
+        """Zwróć etap i postęp wskazanej sesji."""
+        try:
+            snapshot = _session_manager(request).get(session_id)
+        except SessionNotFoundError as error:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Sesja analizy nie istnieje.",
+            ) from error
+        return _session_response(snapshot)
+
+    @application.get(
+        f"{API_PREFIX}/test-sessions/{{session_id}}/result",
+        response_model=DemoResponse,
+        tags=["tests"],
+    )
+    def test_session_result(
+        session_id: str,
+        request: Request,
+    ) -> dict[str, object]:
+        """Zwróć duży rezultat dopiero po zakończeniu analizy."""
+        try:
+            return _session_manager(request).result(session_id)
+        except SessionNotFoundError as error:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Sesja analizy nie istnieje.",
+            ) from error
+        except SessionResultNotReadyError as error:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Wynik sesji nie jest jeszcze dostępny.",
+            ) from error
+        except SessionFailedError as error:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Sesja zakończyła się błędem i nie ma wyniku.",
+            ) from error
 
     @application.get(
         f"{API_PREFIX}/demo",
@@ -230,6 +340,58 @@ def create_app(service: InferenceService | None = None) -> FastAPI:
 def _service(request: Request) -> InferenceService:
     """Pobierz usługę wczytaną podczas startu aplikacji."""
     return request.app.state.inference_service
+
+
+def _session_manager(request: Request) -> AnalysisSessionManager:
+    """Pobierz menedżer zainicjalizowany w cyklu życia API."""
+    return request.app.state.analysis_sessions
+
+
+def _session_response(snapshot: SessionSnapshot) -> TestSessionResponse:
+    """Zamień wewnętrzny obraz sesji na publiczny kontrakt HTTP."""
+    return TestSessionResponse(
+        session_id=snapshot.session_id,
+        mode=snapshot.mode,
+        seed=snapshot.seed,
+        source_start=snapshot.source_start,
+        source_end=snapshot.source_end,
+        status=snapshot.status.value,
+        stage=snapshot.stage,
+        progress_percent=snapshot.progress_percent,
+        processed_records=snapshot.processed_records,
+        total_records=snapshot.total_records,
+        created_at=snapshot.created_at,
+        started_at=snapshot.started_at,
+        completed_at=snapshot.completed_at,
+        error=snapshot.error,
+        result_available=snapshot.result_available,
+    )
+
+
+def _configured_test_dataset():
+    """Wczytaj lokalny test albo zwróć publiczny błąd niedostępności."""
+    try:
+        return load_cleaned_test_dataset(
+            _configured_training_path(),
+            _configured_test_path(),
+            _configured_data_cache_path(),
+        )
+    except FileNotFoundError as error:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Dane testowe są niedostępne.",
+        ) from error
+
+
+def _resolved_seed(mode: TestMode, requested_seed: int | None) -> int:
+    """Ustal powtarzalne ziarno albo wylosuj je dla nowego okna."""
+    if mode is TestMode.GUIDED:
+        return DEFAULT_WINDOW_SEED
+    if mode is TestMode.RANDOM_WINDOW:
+        return (
+            requested_seed if requested_seed is not None else randbelow(2_147_483_648)
+        )
+    return DEFAULT_WINDOW_SEED
 
 
 def _prediction_response(
