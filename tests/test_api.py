@@ -61,8 +61,8 @@ def _session_result_payload(total_records: int = 100) -> dict[str, object]:
         "total_records": total_records,
         "batch_size": 50,
         "interval_ms": 1000,
-        "threshold": 25.0,
         "batches": [],
+        "predictions": [],
         "incidents": [],
         "evaluation": {
             "processed": total_records,
@@ -350,7 +350,6 @@ def test_serves_and_caches_demo_scenario(client: TestClient, monkeypatch) -> Non
         "total_records": 50,
         "batch_size": 50,
         "interval_ms": 1000,
-        "threshold": 25.0,
         "batches": [
             {
                 "time_seconds": 1,
@@ -361,6 +360,14 @@ def test_serves_and_caches_demo_scenario(client: TestClient, monkeypatch) -> Non
                 "dominant_class_count": 0,
                 "confidence": None,
             }
+        ],
+        "predictions": [
+            {
+                "record_number": number,
+                "predicted_class": "Normal",
+                "confidence": 1.0,
+            }
+            for number in range(1, 51)
         ],
         "incidents": [],
         "evaluation": {

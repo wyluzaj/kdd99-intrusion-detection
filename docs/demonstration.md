@@ -27,10 +27,11 @@ Obie usługi powinny uzyskać status `healthy`. Następnie należy otworzyć
    skrót artefaktu, 41 cech wejściowych i 39 cech używanych przez model.
 3. **Wybór danych.** Uruchomić krótką demonstrację 5000 kolejnych rekordów i
    wskazać ziarno oraz zakres źródłowy zwrócony przez backend.
-4. **Ruch normalny.** W monitoringu wskazać, że każdy punkt wykresu
-   odpowiada partii 50 rekordów, a linia przerywana oznacza próg 25% alarmów.
-5. **Wykrycie.** Po pojawieniu się sygnału ataku pokazać aktywny incydent,
-   pewność oraz zalecane działanie.
+4. **Ruch normalny.** W monitoringu wskazać, że każdy rekord jest klasyfikowany
+   osobno, a partie po 50 służą wyłącznie płynnej prezentacji.
+5. **Wykrycie.** Po pierwszej predykcji innej niż `Normal` pokazać aktywny
+   incydent, pewność oraz zalecane działanie. Wyjaśnić, że nie istnieje próg
+   liczby alarmów wymagany do jego utworzenia.
 6. **Obsługa incydentu.** W rejestrze potwierdzić incydent, a po zakończeniu
    epizodu zmienić jego status na zamknięty.
 7. **Ocena.** Wyjaśnić, że metryki w interfejsie dotyczą wybranego fragmentu,

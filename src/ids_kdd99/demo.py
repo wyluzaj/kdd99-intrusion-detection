@@ -18,8 +18,8 @@ from ids_kdd99.data import (
 from ids_kdd99.inference import InferenceService
 from ids_kdd99.monitoring import (
     ThreatEpisode,
-    advance_episode,
     analyze_batch,
+    build_detection_episodes,
     summarize_episode_evidence,
 )
 from ids_kdd99.preprocessing import split_features_and_target
@@ -40,7 +40,6 @@ PREDICTION_CHUNK_SIZE = 1_000
 STREAM_BATCH_SIZE = 50
 STREAM_INTERVAL_SECONDS = 1
 SIMULATED_EVENTS_PER_SECOND = STREAM_BATCH_SIZE / STREAM_INTERVAL_SECONDS
-ATTACK_SHARE_THRESHOLD = 0.25
 SCENARIO_RECORD_COUNT = SHORT_WINDOW_RECORD_COUNT
 
 RECOMMENDATIONS = {
@@ -123,23 +122,9 @@ def prepare_selected_test_payload(
         progress_callback("aggregation", len(events), len(events))
 
     batches: list[dict[str, object]] = []
-    active: ThreatEpisode | None = None
-    history: list[ThreatEpisode] = []
-    closure_records: dict[tuple[str, int], int] = {}
-
     for batch_number, start in enumerate(range(0, len(events), STREAM_BATCH_SIZE), 1):
         batch = events.iloc[start : start + STREAM_BATCH_SIZE]
-        signal = analyze_batch(batch, ATTACK_SHARE_THRESHOLD)
-        previous_history_size = len(history)
-        active, history = advance_episode(
-            active,
-            history,
-            signal,
-            start + 1,
-            start + len(batch),
-        )
-        for closed in history[previous_history_size:]:
-            closure_records[_episode_key(closed)] = start + len(batch)
+        signal = analyze_batch(batch)
         batches.append(
             {
                 "time_seconds": batch_number * STREAM_INTERVAL_SECONDS,
@@ -152,14 +137,12 @@ def prepare_selected_test_payload(
             }
         )
 
-    episodes = list(history)
-    if active is not None:
-        episodes.append(active)
-        closure_records[_episode_key(active)] = len(events)
-
     incidents = [
-        _incident_payload(number, episode, closure_records, events)
-        for number, episode in enumerate(episodes, start=1)
+        _incident_payload(number, episode, close_record, events)
+        for number, (episode, close_record) in enumerate(
+            build_detection_episodes(events),
+            start=1,
+        )
     ]
     summary = summarize_stream(events)
     confusion = build_confusion_table(events)
@@ -175,8 +158,17 @@ def prepare_selected_test_payload(
         "total_records": len(events),
         "batch_size": STREAM_BATCH_SIZE,
         "interval_ms": STREAM_INTERVAL_SECONDS * 1000,
-        "threshold": ATTACK_SHARE_THRESHOLD * 100,
         "batches": batches,
+        "predictions": [
+            {
+                "record_number": int(row.sequence_number),
+                "predicted_class": str(row.predicted_class),
+                "confidence": (
+                    float(row.confidence) if pd.notna(row.confidence) else None
+                ),
+            }
+            for row in events.itertuples(index=False)
+        ],
         "incidents": incidents,
         "evaluation": {
             "processed": summary.processed,
@@ -355,7 +347,7 @@ def _predict_demo_events(
 def _incident_payload(
     number: int,
     episode: ThreatEpisode,
-    closure_records: dict[tuple[str, int], int],
+    close_record: int,
     events: pd.DataFrame,
 ) -> dict[str, object]:
     """Zamień epizod na dane bezpieczne do pokazania w interfejsie."""
@@ -366,7 +358,7 @@ def _incident_payload(
         "priority": PRIORITIES.get(episode.attack_class, "Średni"),
         "start_record": episode.start_record,
         "end_record": episode.end_record,
-        "close_record": closure_records[_episode_key(episode)],
+        "close_record": close_record,
         "start_seconds": int(episode.start_record / SIMULATED_EVENTS_PER_SECOND),
         "end_seconds": int(episode.end_record / SIMULATED_EVENTS_PER_SECOND),
         "event_count": episode.event_count,
@@ -390,11 +382,6 @@ def _incident_payload(
             "mean_syn_error_rate": _format_percentage(evidence.mean_syn_error_rate),
         },
     }
-
-
-def _episode_key(episode: ThreatEpisode) -> tuple[str, int]:
-    """Zbuduj stabilny klucz epizodu niezależny od jego aktualizacji."""
-    return episode.attack_class, episode.start_record
 
 
 def _format_confidence(confidence: float | None) -> str:

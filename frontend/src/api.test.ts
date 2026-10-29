@@ -49,8 +49,8 @@ const demo = {
   total_records: 5000,
   batch_size: 50,
   interval_ms: 1000,
-  threshold: 25,
   batches: [],
+  predictions: [],
   incidents: [],
   evaluation: {
     processed: 5000,

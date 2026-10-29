@@ -1,4 +1,4 @@
-import type { DemoBatch, DemoIncident } from "./types";
+import type { DemoIncident, DemoPrediction } from "./types";
 
 const PENDING_EVIDENCE = "dostępne po zakończeniu epizodu";
 
@@ -8,24 +8,21 @@ export function isScenarioComplete(currentIndex: number, batchCount: number) {
 
 export function buildIncidentSnapshot(
   incident: DemoIncident,
-  batches: DemoBatch[],
+  predictions: DemoPrediction[],
   currentRecord: number,
 ): DemoIncident {
   if (currentRecord >= incident.close_record) return incident;
 
-  const observed = batches.filter(
-    (batch) =>
-      batch.record_end >= incident.start_record &&
-      batch.record_end <= currentRecord &&
-      batch.attack_class === incident.attack_class,
+  const observed = predictions.filter(
+    (prediction) =>
+      prediction.record_number >= incident.start_record &&
+      prediction.record_number <= currentRecord &&
+      prediction.predicted_class === incident.attack_class,
   );
-  const eventCount = observed.reduce(
-    (total, batch) => total + batch.dominant_class_count,
-    0,
-  );
+  const eventCount = observed.length;
   const confidenceWeight = observed.reduce(
     (total, batch) =>
-      total + (batch.confidence ?? 0) * batch.dominant_class_count,
+      total + (batch.confidence ?? 0),
     0,
   );
 

@@ -178,6 +178,14 @@ class DemoBatch(BaseModel):
     confidence: float | None
 
 
+class DemoPrediction(BaseModel):
+    """Indywidualna decyzja klasyfikatora dla jednego rekordu."""
+
+    record_number: int
+    predicted_class: str
+    confidence: float | None
+
+
 class IncidentEvidenceResponse(BaseModel):
     """Czytelny kontekst rekordów tworzących incydent."""
 
@@ -235,7 +243,7 @@ class DemoResponse(BaseModel):
     total_records: int
     batch_size: int
     interval_ms: int
-    threshold: float
     batches: list[DemoBatch]
+    predictions: list[DemoPrediction]
     incidents: list[DemoIncident]
     evaluation: DemoEvaluationResponse
