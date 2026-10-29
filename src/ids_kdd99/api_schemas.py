@@ -103,6 +103,31 @@ class ModelInfoResponse(BaseModel):
     classes: list[str]
 
 
+class TestModeResponse(BaseModel):
+    """Jeden dostępny sposób wyboru danych testowych."""
+
+    mode: str
+    name: str
+    description: str
+    record_count: int
+    available: bool
+
+
+class TestModesResponse(BaseModel):
+    """Katalog trybów obsługiwanych przez backend."""
+
+    modes: list[TestModeResponse]
+
+
+class TestSelectionResponse(BaseModel):
+    """Metadane umożliwiające odtworzenie wyboru danych."""
+
+    mode: str
+    seed: int | None
+    source_start: int | None
+    source_end: int | None
+
+
 class DemoBatch(BaseModel):
     """Zagregowany wynik jednej partii symulowanego ruchu."""
 
@@ -168,6 +193,7 @@ class DemoEvaluationResponse(BaseModel):
 class DemoResponse(BaseModel):
     """Kompletny scenariusz animowany lokalnie przez frontend."""
 
+    test: TestSelectionResponse
     total_records: int
     batch_size: int
     interval_ms: int

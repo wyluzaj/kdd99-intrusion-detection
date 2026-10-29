@@ -17,15 +17,20 @@ from ids_kdd99.data import (
 )
 from ids_kdd99.inference import InferenceService
 from ids_kdd99.monitoring import (
-    SCENARIO_PHASES,
     ThreatEpisode,
     advance_episode,
     analyze_batch,
-    build_monitoring_scenario,
     summarize_episode_evidence,
 )
 from ids_kdd99.preprocessing import split_features_and_target
 from ids_kdd99.streaming import build_confusion_table, summarize_stream
+from ids_kdd99.test_modes import (
+    DEFAULT_WINDOW_SEED,
+    GUIDED_RECORD_COUNT,
+    TestMode,
+    TestSelection,
+    select_test_dataset,
+)
 
 DEFAULT_TRAINING_PATH = Path("data/raw/kddcup.data_10_percent_corrected")
 DEFAULT_TEST_PATH = Path("data/raw/corrected")
@@ -35,7 +40,7 @@ STREAM_BATCH_SIZE = 50
 STREAM_INTERVAL_SECONDS = 1
 SIMULATED_EVENTS_PER_SECOND = STREAM_BATCH_SIZE / STREAM_INTERVAL_SECONDS
 ATTACK_SHARE_THRESHOLD = 0.25
-SCENARIO_RECORD_COUNT = sum(size for _, _, size in SCENARIO_PHASES)
+SCENARIO_RECORD_COUNT = GUIDED_RECORD_COUNT
 
 RECOMMENDATIONS = {
     "DoS": "Sprawdź dostępność usługi i zastosuj ograniczenie natężenia ruchu.",
@@ -64,7 +69,42 @@ def prepare_demo_payload(
         test_path,
         data_cache_path=data_cache_path,
     )
-    events = _predict_demo_events(service, dataset)
+    return _prepare_selected_test_payload(
+        service,
+        TestSelection(
+            mode=TestMode.GUIDED,
+            dataset=dataset,
+            seed=DEFAULT_WINDOW_SEED,
+            source_start=None,
+            source_end=None,
+        ),
+    )
+
+
+def prepare_test_payload(
+    service: InferenceService,
+    mode: TestMode,
+    seed: int = DEFAULT_WINDOW_SEED,
+    training_path: str | Path = DEFAULT_TRAINING_PATH,
+    test_path: str | Path = DEFAULT_TEST_PATH,
+    data_cache_path: str | Path | None = DEFAULT_DATA_CACHE_PATH,
+) -> dict[str, Any]:
+    """Przygotuj analizę danych wybranych w jednym z dostępnych trybów."""
+    cleaned_test = load_cleaned_test_dataset(
+        training_path,
+        test_path,
+        data_cache_path=data_cache_path,
+    )
+    selection = select_test_dataset(cleaned_test, mode, seed)
+    return _prepare_selected_test_payload(service, selection)
+
+
+def _prepare_selected_test_payload(
+    service: InferenceService,
+    selection: TestSelection,
+) -> dict[str, Any]:
+    """Wykonaj predykcje i zbuduj odpowiedź dla wybranego zestawu."""
+    events = _predict_demo_events(service, selection.dataset)
 
     batches: list[dict[str, object]] = []
     active: ThreatEpisode | None = None
@@ -110,6 +150,12 @@ def prepare_demo_payload(
     class_counts = events["predicted_class"].value_counts()
 
     return {
+        "test": {
+            "mode": selection.mode.value,
+            "seed": selection.seed,
+            "source_start": selection.source_start,
+            "source_end": selection.source_end,
+        },
         "total_records": len(events),
         "batch_size": STREAM_BATCH_SIZE,
         "interval_ms": STREAM_INTERVAL_SECONDS * 1000,
@@ -144,7 +190,7 @@ def load_monitoring_dataset(
         test_path,
         data_cache_path=data_cache_path,
     )
-    return build_monitoring_scenario(cleaned_test)
+    return select_test_dataset(cleaned_test, TestMode.GUIDED).dataset
 
 
 def load_cleaned_test_dataset(

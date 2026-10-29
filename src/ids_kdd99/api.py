@@ -20,6 +20,8 @@ from ids_kdd99.api_schemas import (
     KddRecord,
     ModelInfoResponse,
     PredictionResponse,
+    TestModeResponse,
+    TestModesResponse,
 )
 from ids_kdd99.demo import (
     DEFAULT_DATA_CACHE_PATH,
@@ -30,6 +32,7 @@ from ids_kdd99.demo import (
 )
 from ids_kdd99.inference import InferenceService, Prediction
 from ids_kdd99.preprocessing import PreprocessingError
+from ids_kdd99.test_modes import describe_test_modes
 
 DEFAULT_MODEL_PATH = Path("artifacts/final-model/random_forest.joblib")
 DEFAULT_CORS_ORIGINS = (
@@ -121,6 +124,37 @@ def create_app(service: InferenceService | None = None) -> FastAPI:
             model_feature_count=info.model_feature_count,
             expected_features=list(info.expected_features),
             classes=list(info.classes),
+        )
+
+    @application.get(
+        f"{API_PREFIX}/test-modes",
+        response_model=TestModesResponse,
+        tags=["tests"],
+    )
+    def test_modes() -> TestModesResponse:
+        """Zwróć dostępne warianty danych przed utworzeniem sesji testowej."""
+        try:
+            dataset = load_cleaned_test_dataset(
+                _configured_training_path(),
+                _configured_test_path(),
+                _configured_data_cache_path(),
+            )
+        except FileNotFoundError as error:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Dane testowe są niedostępne.",
+            ) from error
+        return TestModesResponse(
+            modes=[
+                TestModeResponse(
+                    mode=item.mode.value,
+                    name=item.name,
+                    description=item.description,
+                    record_count=item.record_count,
+                    available=item.available,
+                )
+                for item in describe_test_modes(len(dataset))
+            ]
         )
 
     @application.get(
