@@ -55,7 +55,7 @@ export interface DemoIncident {
 
 export interface DemoPayload {
   test: {
-    mode: "guided" | "random_window" | "full_test";
+    mode: "short_window" | "random_window" | "full_test";
     seed: number | null;
     source_start: number | null;
     source_end: number | null;
@@ -86,7 +86,7 @@ export interface DashboardData {
   demo: DemoPayload;
 }
 
-export type TestMode = "guided" | "random_window" | "full_test";
+export type TestMode = "short_window" | "random_window" | "full_test";
 
 export interface TestModeInfo {
   mode: TestMode;

@@ -26,7 +26,7 @@ from ids_kdd99.preprocessing import split_features_and_target
 from ids_kdd99.streaming import build_confusion_table, summarize_stream
 from ids_kdd99.test_modes import (
     DEFAULT_WINDOW_SEED,
-    GUIDED_RECORD_COUNT,
+    SHORT_WINDOW_RECORD_COUNT,
     TestMode,
     TestSelection,
     select_test_dataset,
@@ -41,7 +41,7 @@ STREAM_BATCH_SIZE = 50
 STREAM_INTERVAL_SECONDS = 1
 SIMULATED_EVENTS_PER_SECOND = STREAM_BATCH_SIZE / STREAM_INTERVAL_SECONDS
 ATTACK_SHARE_THRESHOLD = 0.25
-SCENARIO_RECORD_COUNT = GUIDED_RECORD_COUNT
+SCENARIO_RECORD_COUNT = SHORT_WINDOW_RECORD_COUNT
 
 RECOMMENDATIONS = {
     "DoS": "Sprawdź dostępność usługi i zastosuj ograniczenie natężenia ruchu.",
@@ -80,7 +80,7 @@ def prepare_demo_payload(
     return prepare_selected_test_payload(
         service,
         TestSelection(
-            mode=TestMode.GUIDED,
+            mode=TestMode.SHORT_WINDOW,
             dataset=dataset,
             seed=DEFAULT_WINDOW_SEED,
             source_start=None,
@@ -206,7 +206,7 @@ def load_monitoring_dataset(
         test_path,
         data_cache_path=data_cache_path,
     )
-    return select_test_dataset(cleaned_test, TestMode.GUIDED).dataset
+    return select_test_dataset(cleaned_test, TestMode.SHORT_WINDOW).dataset
 
 
 def load_cleaned_test_dataset(

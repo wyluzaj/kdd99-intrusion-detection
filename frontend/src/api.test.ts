@@ -18,20 +18,20 @@ const responses = [
     expected_features: [],
     classes: ["DoS", "Normal", "Probe", "R2L", "U2R"],
   },
-  { modes: [{ mode: "guided", name: "Scenariusz", description: "Opis", record_count: 4900, available: true }] },
+  { modes: [{ mode: "short_window", name: "Krótka demonstracja", description: "Opis", record_count: 5000, available: true }] },
 ];
 
 const session = {
   session_id: "session-1",
-  mode: "guided",
+  mode: "short_window",
   seed: 42,
   source_start: 1,
-  source_end: 4900,
+  source_end: 5000,
   status: "completed",
   stage: "completed",
   progress_percent: 100,
-  processed_records: 4900,
-  total_records: 4900,
+  processed_records: 5000,
+  total_records: 5000,
   created_at: "2026-01-01T00:00:00Z",
   started_at: "2026-01-01T00:00:01Z",
   completed_at: "2026-01-01T00:00:02Z",
@@ -41,19 +41,19 @@ const session = {
 
 const demo = {
   test: {
-    mode: "guided",
+    mode: "short_window",
     seed: 42,
     source_start: null,
     source_end: null,
   },
-  total_records: 4900,
+  total_records: 5000,
   batch_size: 50,
   interval_ms: 1000,
   threshold: 25,
   batches: [],
   incidents: [],
   evaluation: {
-    processed: 4900,
+    processed: 5000,
     accuracy: 0.9,
     missed_attacks: 1,
     false_alarms: 2,
@@ -81,7 +81,7 @@ describe("API sesji testowej", () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(result.health.status).toBe("ready");
     expect(result.model.input_feature_count).toBe(41);
-    expect(result.testModes[0].record_count).toBe(4900);
+    expect(result.testModes[0].record_count).toBe(5000);
     expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/demo"), expect.anything());
   });
 
@@ -92,11 +92,11 @@ describe("API sesji testowej", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
 
-    await createTestSession("guided");
+    await createTestSession("short_window");
 
     expect(fetchMock).toHaveBeenCalledWith(
       expect.stringContaining("/api/v1/test-sessions"),
-      expect.objectContaining({ method: "POST", body: JSON.stringify({ mode: "guided" }) }),
+      expect.objectContaining({ method: "POST", body: JSON.stringify({ mode: "short_window" }) }),
     );
   });
 
@@ -107,7 +107,7 @@ describe("API sesji testowej", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     expect((await getTestSession("session-1")).status).toBe("completed");
-    expect((await getTestSessionResult("session-1")).total_records).toBe(4900);
+    expect((await getTestSessionResult("session-1")).total_records).toBe(5000);
   });
 
   it("zwraca czytelny błąd statusu HTTP", async () => {

@@ -25,17 +25,17 @@ Obie usługi powinny uzyskać status `healthy`. Następnie należy otworzyć
    wytrenowanego pipeline'u Random Forest. Aplikacja nie trenuje modelu.
 2. **Identyfikacja modelu.** W widoku „Model i jakość” pokazać wersję modelu,
    skrót artefaktu, 41 cech wejściowych i 39 cech używanych przez model.
-3. **Ruch normalny.** Wrócić do monitoringu i wskazać, że każdy punkt wykresu
+3. **Wybór danych.** Uruchomić krótką demonstrację 5000 kolejnych rekordów i
+   wskazać ziarno oraz zakres źródłowy zwrócony przez backend.
+4. **Ruch normalny.** W monitoringu wskazać, że każdy punkt wykresu
    odpowiada partii 50 rekordów, a linia przerywana oznacza próg 25% alarmów.
-4. **Incydent Probe.** Po około 17 sekundach scenariusza pokazać wzrost ponad
-   próg, aktywny incydent, pewność oraz zalecane działanie.
-5. **Obsługa incydentu.** W rejestrze potwierdzić incydent, a po zakończeniu
+5. **Wykrycie.** Po pojawieniu się sygnału ataku pokazać aktywny incydent,
+   pewność oraz zalecane działanie.
+6. **Obsługa incydentu.** W rejestrze potwierdzić incydent, a po zakończeniu
    epizodu zmienić jego status na zamknięty.
-6. **Incydent DoS.** Pokazać drugi, dłuższy epizod oraz różnicę priorytetu i
-   liczby zdarzeń.
-7. **Ocena.** Wyjaśnić, że metryki w interfejsie dotyczą 4900 rekordów
-   demonstracji, natomiast oficjalna ocena pracy została wykonana na pełnym,
-   oczyszczonym zbiorze `corrected` i jest zapisana w raportach.
+7. **Ocena.** Wyjaśnić, że metryki w interfejsie dotyczą wybranego fragmentu,
+   natomiast oficjalna ocena pracy została wykonana na pełnym, oczyszczonym
+   zbiorze `corrected` i jest zapisana w raportach.
 
 Przyciski „Wstrzymaj” i „Wznów” pozwalają zatrzymać scenariusz podczas
 omawiania widoku. „Uruchom od nowa” przywraca powtarzalny stan początkowy.

@@ -6,9 +6,7 @@ from random import Random
 
 import pandas as pd
 
-from ids_kdd99.monitoring import SCENARIO_PHASES, build_monitoring_scenario
-
-GUIDED_RECORD_COUNT = sum(size for _, _, size in SCENARIO_PHASES)
+SHORT_WINDOW_RECORD_COUNT = 5_000
 RANDOM_WINDOW_RECORD_COUNT = 10_000
 DEFAULT_WINDOW_SEED = 42
 
@@ -16,7 +14,7 @@ DEFAULT_WINDOW_SEED = 42
 class TestMode(StrEnum):
     """Obsługiwane sposoby wyboru rekordów z oczyszczonego testu."""
 
-    GUIDED = "guided"
+    SHORT_WINDOW = "short_window"
     RANDOM_WINDOW = "random_window"
     FULL_TEST = "full_test"
 
@@ -52,16 +50,20 @@ def select_test_dataset(
     if cleaned_test.empty:
         raise ValueError("Oczyszczony zbiór testowy jest pusty.")
 
-    if mode is TestMode.GUIDED:
-        return TestSelection(
-            mode=mode,
-            dataset=build_monitoring_scenario(cleaned_test),
-            seed=DEFAULT_WINDOW_SEED,
-            source_start=None,
-            source_end=None,
+    if mode is TestMode.SHORT_WINDOW:
+        return _select_random_window(
+            cleaned_test,
+            seed,
+            SHORT_WINDOW_RECORD_COUNT,
+            mode,
         )
     if mode is TestMode.RANDOM_WINDOW:
-        return _select_random_window(cleaned_test, seed)
+        return _select_random_window(
+            cleaned_test,
+            seed,
+            RANDOM_WINDOW_RECORD_COUNT,
+            mode,
+        )
     if mode is TestMode.FULL_TEST:
         return TestSelection(
             mode=mode,
@@ -79,13 +81,13 @@ def describe_test_modes(total_test_records: int) -> tuple[TestModeDescription, .
         raise ValueError("Liczba rekordów testowych nie może być ujemna.")
     return (
         TestModeDescription(
-            mode=TestMode.GUIDED,
-            name="Prezentacja kontrolowana",
+            mode=TestMode.SHORT_WINDOW,
+            name="Krótka demonstracja",
             description=(
-                "Powtarzalny przebieg 4900 rekordów zawierający wszystkie klasy."
+                "Losowy, spójny fragment 5000 rekordów bez zmiany ich kolejności."
             ),
-            record_count=GUIDED_RECORD_COUNT,
-            available=total_test_records > 0,
+            record_count=SHORT_WINDOW_RECORD_COUNT,
+            available=total_test_records >= SHORT_WINDOW_RECORD_COUNT,
         ),
         TestModeDescription(
             mode=TestMode.RANDOM_WINDOW,
@@ -106,17 +108,23 @@ def describe_test_modes(total_test_records: int) -> tuple[TestModeDescription, .
     )
 
 
-def _select_random_window(cleaned_test: pd.DataFrame, seed: int) -> TestSelection:
+def _select_random_window(
+    cleaned_test: pd.DataFrame,
+    seed: int,
+    record_count: int,
+    mode: TestMode,
+) -> TestSelection:
     """Wylosuj spójne okno bez zmiany kolejności rekordów wewnątrz niego."""
-    if len(cleaned_test) < RANDOM_WINDOW_RECORD_COUNT:
+    if len(cleaned_test) < record_count:
         raise ValueError(
-            "Oczyszczony test nie zawiera 10000 rekordów wymaganych przez okno."
+            f"Oczyszczony test nie zawiera {record_count} rekordów wymaganych "
+            "przez okno."
         )
-    maximum_start = len(cleaned_test) - RANDOM_WINDOW_RECORD_COUNT
+    maximum_start = len(cleaned_test) - record_count
     start = Random(seed).randint(0, maximum_start)
-    end = start + RANDOM_WINDOW_RECORD_COUNT
+    end = start + record_count
     return TestSelection(
-        mode=TestMode.RANDOM_WINDOW,
+        mode=mode,
         dataset=cleaned_test.iloc[start:end].reset_index(drop=True).copy(),
         seed=seed,
         source_start=start + 1,

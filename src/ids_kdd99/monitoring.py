@@ -6,18 +6,6 @@ from dataclasses import dataclass, replace
 
 import pandas as pd
 
-SCENARIO_PHASES = (
-    ("Normalny ruch początkowy", "Normal", 800),
-    ("Skanowanie sieci", "Probe", 500),
-    ("Powrót do normalnego ruchu", "Normal", 400),
-    ("Atak odmowy usługi", "DoS", 1200),
-    ("Stabilizacja ruchu", "Normal", 400),
-    ("Próba zdalnego dostępu", "R2L", 600),
-    ("Ruch po incydencie", "Normal", 400),
-    ("Eskalacja uprawnień", "U2R", 200),
-    ("Końcowy ruch normalny", "Normal", 400),
-)
-
 
 @dataclass(frozen=True)
 class ThreatSignal:
@@ -63,26 +51,6 @@ class EpisodeEvidence:
     median_destination_bytes: float | None
     mean_connection_count: float | None
     mean_syn_error_rate: float | None
-
-
-def build_monitoring_scenario(
-    dataset: pd.DataFrame,
-    phases: tuple[tuple[str, str, int], ...] = SCENARIO_PHASES,
-    random_state: int = 42,
-) -> pd.DataFrame:
-    """Ułóż rzeczywiste rekordy KDD w czytelny scenariusz demonstracyjny."""
-    frames: list[pd.DataFrame] = []
-    for phase_number, (_, attack_class, size) in enumerate(phases):
-        candidates = dataset.loc[dataset["attack_class"] == attack_class]
-        if candidates.empty:
-            raise ValueError(f"Brak rekordów klasy {attack_class} dla scenariusza.")
-        phase = candidates.sample(
-            n=size,
-            replace=len(candidates) < size,
-            random_state=random_state + phase_number,
-        ).copy()
-        frames.append(phase)
-    return pd.concat(frames, ignore_index=True)
 
 
 def analyze_batch(
