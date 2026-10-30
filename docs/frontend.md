@@ -48,9 +48,12 @@ Monitoring uruchamia się automatycznie i pokazuje:
 - ostatnie wykryte epizody.
 
 Przyciski pozwalają wstrzymać, wznowić i rozpocząć demonstrację od początku.
-Wykres pokazuje 60, 100 albo 200 ostatnich decyzji modelu. Po zatrzymaniu
-odtwarzania suwak pozwala wrócić do wcześniejszego fragmentu, a kliknięcie
-punktu pokazuje numer rekordu, klasę i pewność predykcji.
+Wykres ma postać ciągłej linii schodkowej: poziomy odcinek pokazuje klasę
+rekordu, pionowy skok jej zmianę, a markery wyróżniają wykrycia ataków.
+Przeciągnięcie myszą pozwala wrócić do wcześniejszego fragmentu również podczas
+odtwarzania, kółko myszy zmienia skalę, a wskazanie lub kliknięcie rekordu
+pokazuje jego numer, klasę i pewność. Podwójne kliknięcie albo przycisk „Powrót
+do bieżącego” przywraca śledzenie najnowszych decyzji.
 
 ### Rejestr incydentów
 

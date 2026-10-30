@@ -302,8 +302,8 @@ function App() {
             <section className="monitor-grid">
               <div className="panel chart-panel">
                 <div className="panel-heading"><div><p className="eyebrow">TELEMETRIA</p><h2>Klasyfikacja kolejnych rekordów</h2></div></div>
-                <PredictionTimeline predictions={data.demo.predictions} currentRecord={current.record_end} running={running} />
-                <p className="panel-note">Każdy punkt odpowiada jednej decyzji klasyfikatora. Frontend ujawnia po {data.demo.batch_size} nowych punktów w jednym kroku animacji, ale nie agreguje ich klas ani nie stosuje progu alarmowego.</p>
+                <PredictionTimeline predictions={data.demo.predictions} currentRecord={current.record_end} />
+                <p className="panel-note">Linia schodkowa pokazuje indywidualne decyzje klasyfikatora. Pionowy skok oznacza zmianę klasy, a wyróżnione markery wskazują wykrycia ataków.</p>
               </div>
               <div className="side-stack">
                 {activeIncident ? <IncidentCard incident={activeIncident} active /> : (

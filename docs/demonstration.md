@@ -28,8 +28,9 @@ Obie usługi powinny uzyskać status `healthy`. Następnie należy otworzyć
 3. **Wybór danych.** Uruchomić krótką demonstrację 5000 kolejnych rekordów i
    wskazać ziarno oraz zakres źródłowy zwrócony przez backend.
 4. **Ruch normalny.** W monitoringu wskazać, że każdy rekord jest klasyfikowany
-   osobno i ma własny punkt na wykresie, a partie po 50 służą wyłącznie
-   płynnej prezentacji. Kliknąć wybrany punkt, aby pokazać klasę i pewność.
+   osobno i ma własny odcinek na linii schodkowej, a partie po 50 służą
+   wyłącznie płynnej prezentacji. Przeciągnąć wykres podczas odtwarzania,
+   zmienić skalę kółkiem myszy i wskazać rekord, aby pokazać klasę i pewność.
 5. **Wykrycie.** Po pierwszej predykcji innej niż `Normal` pokazać aktywny
    incydent, pewność oraz zalecane działanie. Wyjaśnić, że nie istnieje próg
    liczby alarmów wymagany do jego utworzenia.

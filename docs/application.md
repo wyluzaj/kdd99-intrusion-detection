@@ -67,12 +67,15 @@ Zakładka **Centrum operacyjne** pokazuje:
 - szczegóły i zagregowane dowody z analizowanych rekordów,
 - przesuwany wykres indywidualnych predykcji.
 
-Każdy punkt wykresu odpowiada jednej predykcji. Oś pionowa przedstawia klasę,
-kolor rozróżnia `Normal`, `DoS`, `Probe`, `R2L` i `U2R`, a oś pozioma pokazuje
-numery rekordów. Użytkownik może wybrać okno 60, 100 albo 200 rekordów, kliknąć
-punkt, aby zobaczyć klasę i pewność, oraz po wstrzymaniu animacji przeglądać
-wcześniejszą historię suwakiem. Wykres nie przedstawia przepustowości ani liczby
-rzeczywistych pakietów w sieci.
+Każdy poziomy odcinek linii schodkowej odpowiada indywidualnej predykcji, a
+pionowy skok oznacza zmianę klasy. Oś pionowa przedstawia klasę, kolor rozróżnia
+`Normal`, `DoS`, `Probe`, `R2L` i `U2R`, a oś pozioma pokazuje numery rekordów.
+Wykrycia ataków mają dodatkowe markery. Użytkownik może w trakcie animacji
+przeciągać wykres myszą, aby przeglądać historię, zmieniać skalę kółkiem myszy
+oraz wskazać rekord, aby zobaczyć klasę i pewność. Przycisk „Powrót do
+bieżącego” i podwójne kliknięcie ponownie włączają śledzenie najnowszych
+rekordów. Wykres nie przedstawia przepustowości ani liczby rzeczywistych
+pakietów w sieci.
 
 Zakładka **Rejestr incydentów** przedstawia jeden wiersz dla całego okresu
 utrzymywania się danego zagrożenia. Incydenty można filtrować według typu oraz

@@ -1,57 +1,186 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { selectPredictionWindow } from "./dashboard";
 import type { AttackClass, DemoPrediction } from "./types";
 
 const CLASS_ORDER: AttackClass[] = ["U2R", "R2L", "Probe", "DoS", "Normal"];
-const WINDOW_SIZES = [60, 100, 200] as const;
+const CLASS_COLORS: Record<AttackClass, string> = {
+  Normal: "#33d6c5",
+  DoS: "#ff5f68",
+  Probe: "#ffb85c",
+  R2L: "#a073ff",
+  U2R: "#ff4459",
+};
+const DEFAULT_WINDOW_SIZE = 100;
+const MIN_WINDOW_SIZE = 30;
+const MAX_WINDOW_SIZE = 500;
+const CHART_HEIGHT = 310;
+const MARGINS = { left: 68, right: 18, top: 24, bottom: 38 };
 
 function confidenceLabel(confidence: number | null) {
   return confidence === null ? "brak danych" : `${(confidence * 100).toFixed(1)}%`;
 }
 
+function clamp(value: number, minimum: number, maximum: number) {
+  return Math.min(maximum, Math.max(minimum, value));
+}
+
 export function PredictionTimeline({
   predictions,
   currentRecord,
-  running,
 }: {
   predictions: DemoPrediction[];
   currentRecord: number;
-  running: boolean;
 }) {
-  const [windowSize, setWindowSize] = useState<number>(100);
-  const [historyEnd, setHistoryEnd] = useState(currentRecord);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const dragRef = useRef<{ pointerId: number; startX: number; startEnd: number } | null>(null);
+  const suppressClickRef = useRef(false);
+  const [chartWidth, setChartWidth] = useState(800);
+  const [windowSize, setWindowSize] = useState(DEFAULT_WINDOW_SIZE);
+  const [viewEnd, setViewEnd] = useState(currentRecord);
+  const [followingLive, setFollowingLive] = useState(true);
+  const [hovered, setHovered] = useState<DemoPrediction | null>(null);
   const [selected, setSelected] = useState<DemoPrediction | null>(null);
 
+  useLayoutEffect(() => {
+    if (followingLive) setViewEnd(currentRecord);
+  }, [currentRecord, followingLive]);
+
   useEffect(() => {
-    if (running) {
-      setHistoryEnd(currentRecord);
-      setSelected(null);
-    }
-  }, [currentRecord, running]);
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) setChartWidth(Math.max(320, entry.contentRect.width));
+    });
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, []);
 
   const visible = useMemo(
-    () => selectPredictionWindow(predictions, currentRecord, windowSize, historyEnd),
-    [currentRecord, historyEnd, predictions, windowSize],
+    () => selectPredictionWindow(predictions, currentRecord, windowSize, viewEnd),
+    [currentRecord, predictions, viewEnd, windowSize],
   );
+  const visibleStart = visible.at(0)?.record_number ?? 0;
+  const visibleEnd = visible.at(-1)?.record_number ?? 0;
+  const inspected = hovered ?? selected;
 
-  const width = 1000;
-  const height = 310;
-  const left = 76;
-  const right = 20;
-  const top = 24;
-  const bottom = 45;
-  const plotWidth = width - left - right;
-  const plotHeight = height - top - bottom;
-  const rowGap = plotHeight / (CLASS_ORDER.length - 1);
-  const yForClass = (attackClass: AttackClass) =>
-    top + CLASS_ORDER.indexOf(attackClass) * rowGap;
-  const xForIndex = (index: number) =>
-    visible.length <= 1
-      ? left + plotWidth / 2
-      : left + (index / (visible.length - 1)) * plotWidth;
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ratio = window.devicePixelRatio || 1;
+    const pixelWidth = Math.round(chartWidth * ratio);
+    const pixelHeight = Math.round(CHART_HEIGHT * ratio);
+    if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+    if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
+    const context = canvas.getContext("2d");
+    if (!context) return;
+    context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    context.clearRect(0, 0, chartWidth, CHART_HEIGHT);
 
-  const firstRecord = visible.at(0)?.record_number ?? 0;
-  const lastRecord = visible.at(-1)?.record_number ?? 0;
+    const plotWidth = chartWidth - MARGINS.left - MARGINS.right;
+    const plotHeight = CHART_HEIGHT - MARGINS.top - MARGINS.bottom;
+    const rowGap = plotHeight / (CLASS_ORDER.length - 1);
+    const yForClass = (attackClass: AttackClass) =>
+      MARGINS.top + CLASS_ORDER.indexOf(attackClass) * rowGap;
+    const xForIndex = (index: number) =>
+      visible.length <= 1
+        ? MARGINS.left + plotWidth / 2
+        : MARGINS.left + (index / (visible.length - 1)) * plotWidth;
+
+    context.font = '11px "Segoe UI", sans-serif';
+    context.textBaseline = "middle";
+    CLASS_ORDER.forEach((attackClass, index) => {
+      const y = MARGINS.top + index * rowGap;
+      context.beginPath();
+      context.strokeStyle = "rgba(145, 171, 196, 0.12)";
+      context.lineWidth = 1;
+      context.moveTo(MARGINS.left, y);
+      context.lineTo(chartWidth - MARGINS.right, y);
+      context.stroke();
+      context.fillStyle = "#60788f";
+      context.textAlign = "right";
+      context.fillText(attackClass, MARGINS.left - 12, y);
+    });
+
+    for (let index = 0; index < visible.length - 1; index += 1) {
+      const current = visible[index];
+      const next = visible[index + 1];
+      const x = xForIndex(index);
+      const nextX = xForIndex(index + 1);
+      const y = yForClass(current.predicted_class);
+      const nextY = yForClass(next.predicted_class);
+
+      context.beginPath();
+      context.strokeStyle = CLASS_COLORS[current.predicted_class];
+      context.globalAlpha = current.predicted_class === "Normal" ? 0.55 : 1;
+      context.lineWidth = current.predicted_class === "Normal" ? 2 : 3.5;
+      context.moveTo(x, y);
+      context.lineTo(nextX, y);
+      context.stroke();
+
+      if (y !== nextY) {
+        context.beginPath();
+        context.strokeStyle = "rgba(184, 203, 221, 0.55)";
+        context.globalAlpha = 1;
+        context.lineWidth = 1.5;
+        context.moveTo(nextX, y);
+        context.lineTo(nextX, nextY);
+        context.stroke();
+      }
+    }
+    context.globalAlpha = 1;
+
+    visible.forEach((prediction, index) => {
+      if (prediction.predicted_class === "Normal") return;
+      const x = xForIndex(index);
+      const y = yForClass(prediction.predicted_class);
+      const isRare = prediction.predicted_class === "R2L" || prediction.predicted_class === "U2R";
+      context.beginPath();
+      context.fillStyle = CLASS_COLORS[prediction.predicted_class];
+      context.strokeStyle = isRare ? "#ffffff" : "rgba(5, 14, 23, 0.9)";
+      context.lineWidth = isRare ? 2.5 : 1.5;
+      context.arc(x, y, 5.5, 0, Math.PI * 2);
+      context.fill();
+      context.stroke();
+    });
+
+    if (selected) {
+      const selectedIndex = visible.findIndex(
+        (prediction) => prediction.record_number === selected.record_number,
+      );
+      if (selectedIndex >= 0) {
+        const x = xForIndex(selectedIndex);
+        const y = yForClass(selected.predicted_class);
+        context.beginPath();
+        context.strokeStyle = "#ffffff";
+        context.lineWidth = 2;
+        context.arc(x, y, 9, 0, Math.PI * 2);
+        context.stroke();
+      }
+    }
+
+    context.fillStyle = "#60788f";
+    context.textBaseline = "alphabetic";
+    context.textAlign = "left";
+    context.fillText(String(visibleStart), MARGINS.left, CHART_HEIGHT - 9);
+    context.textAlign = "right";
+    context.fillText(String(visibleEnd), chartWidth - MARGINS.right, CHART_HEIGHT - 9);
+  }, [chartWidth, selected, visible, visibleEnd, visibleStart]);
+
+  function predictionAt(clientX: number) {
+    const canvas = canvasRef.current;
+    if (!canvas || visible.length === 0) return null;
+    const bounds = canvas.getBoundingClientRect();
+    const plotWidth = bounds.width - MARGINS.left - MARGINS.right;
+    const ratio = clamp((clientX - bounds.left - MARGINS.left) / plotWidth, 0, 1);
+    return visible[Math.round(ratio * (visible.length - 1))] ?? null;
+  }
+
+  function returnToLive() {
+    setFollowingLive(true);
+    setViewEnd(currentRecord);
+    setSelected(null);
+    setHovered(null);
+  }
 
   return (
     <div className="prediction-timeline">
@@ -64,103 +193,103 @@ export function PredictionTimeline({
             </span>
           ))}
         </div>
-        <div className="window-controls" aria-label="Liczba widocznych rekordów">
-          {WINDOW_SIZES.map((size) => (
-            <button
-              className={windowSize === size ? "active" : ""}
-              key={size}
-              onClick={() => {
-                setWindowSize(size);
-                setSelected(null);
-              }}
-              type="button"
-            >
-              {size}
-            </button>
-          ))}
+        <div className="timeline-mode">
+          <span className={followingLive ? "live" : "history"}>
+            {followingLive ? "Bieżący ruch" : `Historia ${visibleStart}–${visibleEnd}`}
+          </span>
+          {!followingLive && (
+            <button onClick={returnToLive} type="button">Powrót do bieżącego</button>
+          )}
         </div>
       </div>
 
-      <svg
-        aria-label={`Klasyfikacja rekordów od ${firstRecord} do ${lastRecord}`}
-        className="prediction-chart"
-        role="img"
-        viewBox={`0 0 ${width} ${height}`}
-      >
-        {CLASS_ORDER.map((attackClass, index) => {
-          const y = top + index * rowGap;
-          return (
-            <g key={attackClass}>
-              <line className="timeline-grid-line" x1={left} x2={width - right} y1={y} y2={y} />
-              <text className="timeline-y-label" textAnchor="end" x={left - 14} y={y + 4}>
-                {attackClass}
-              </text>
-            </g>
-          );
-        })}
-        {visible.map((prediction, index) => {
-          const x = xForIndex(index);
-          const y = yForClass(prediction.predicted_class);
-          const label = `Rekord ${prediction.record_number}: ${prediction.predicted_class}, pewność ${confidenceLabel(prediction.confidence)}`;
-          const choose = () => setSelected(prediction);
-          return (
-            <circle
-              aria-label={label}
-              className={`prediction-point point-${prediction.predicted_class.toLowerCase()} ${selected?.record_number === prediction.record_number ? "selected" : ""}`}
-              cx={x}
-              cy={y}
-              key={prediction.record_number}
-              onClick={choose}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") choose();
-              }}
-              r={prediction.predicted_class === "Normal" ? 3.2 : 4.8}
-              role="button"
-              tabIndex={0}
-            >
-              <title>{label}</title>
-            </circle>
-          );
-        })}
-        <text className="timeline-x-label" x={left} y={height - 12}>{firstRecord}</text>
-        <text className="timeline-x-label" textAnchor="end" x={width - right} y={height - 12}>{lastRecord}</text>
-      </svg>
-
-      <div className="history-control">
-        <label htmlFor="timeline-history">
-          {running ? "Śledzenie najnowszych rekordów" : "Przeglądanie historii"}
-        </label>
-        <input
-          disabled={running}
-          id="timeline-history"
-          max={Math.max(1, currentRecord)}
-          min="1"
-          onChange={(event) => {
-            setHistoryEnd(Number(event.target.value));
+      <div className="canvas-wrap">
+        <canvas
+          aria-label={`Linia klasyfikacji rekordów od ${visibleStart} do ${visibleEnd}`}
+          className="prediction-canvas"
+          onClick={(event) => {
+            if (suppressClickRef.current) {
+              suppressClickRef.current = false;
+              return;
+            }
+            setSelected(predictionAt(event.clientX));
+          }}
+          onDoubleClick={returnToLive}
+          onMouseLeave={() => setHovered(null)}
+          onPointerMove={(event) => {
+            if (dragRef.current) {
+              const bounds = event.currentTarget.getBoundingClientRect();
+              const delta = event.clientX - dragRef.current.startX;
+              if (Math.abs(delta) > 3) {
+                suppressClickRef.current = true;
+                setFollowingLive(false);
+              }
+              const recordShift = Math.round((-delta / bounds.width) * windowSize);
+              setViewEnd(clamp(dragRef.current.startEnd + recordShift, 1, currentRecord));
+            } else {
+              setHovered(predictionAt(event.clientX));
+            }
+          }}
+          onPointerDown={(event) => {
+            event.currentTarget.setPointerCapture(event.pointerId);
+            dragRef.current = {
+              pointerId: event.pointerId,
+              startX: event.clientX,
+              startEnd: viewEnd,
+            };
+            suppressClickRef.current = false;
+            setHovered(null);
+          }}
+          onPointerCancel={() => {
+            dragRef.current = null;
+          }}
+          onPointerUp={(event) => {
+            if (dragRef.current?.pointerId === event.pointerId) {
+              event.currentTarget.releasePointerCapture(event.pointerId);
+              dragRef.current = null;
+            }
+          }}
+          onWheel={(event) => {
+            event.preventDefault();
+            const bounds = event.currentTarget.getBoundingClientRect();
+            const cursorRatio = clamp(
+              (event.clientX - bounds.left - MARGINS.left) /
+                (bounds.width - MARGINS.left - MARGINS.right),
+              0,
+              1,
+            );
+            const nextSize = clamp(
+              Math.round(windowSize * (event.deltaY > 0 ? 1.2 : 0.8)),
+              MIN_WINDOW_SIZE,
+              MAX_WINDOW_SIZE,
+            );
+            const currentStart = viewEnd - windowSize + 1;
+            const anchorRecord = currentStart + cursorRatio * (windowSize - 1);
+            const nextStart = anchorRecord - cursorRatio * (nextSize - 1);
+            const nextEnd = clamp(Math.round(nextStart + nextSize - 1), 1, currentRecord);
+            setFollowingLive(false);
+            setWindowSize(nextSize);
+            setViewEnd(nextEnd);
             setSelected(null);
           }}
-          type="range"
-          value={Math.min(historyEnd, Math.max(1, currentRecord))}
+          ref={canvasRef}
+          role="img"
         />
-        <button
-          disabled={running || historyEnd === currentRecord}
-          onClick={() => {
-            setHistoryEnd(currentRecord);
-            setSelected(null);
-          }}
-          type="button"
-        >
-          Najnowsze
-        </button>
+        {inspected && (
+          <div className="chart-tooltip" aria-live="polite">
+            <span>Rekord <b>{inspected.record_number}</b></span>
+            <span>Klasa <b className={`text-${inspected.predicted_class.toLowerCase()}`}>{inspected.predicted_class}</b></span>
+            <span>Pewność <b>{confidenceLabel(inspected.confidence)}</b></span>
+          </div>
+        )}
       </div>
 
-      {selected && (
-        <div className="selected-prediction" aria-live="polite">
-          <span>Rekord <b>{selected.record_number}</b></span>
-          <span>Klasa <b className={`text-${selected.predicted_class.toLowerCase()}`}>{selected.predicted_class}</b></span>
-          <span>Pewność <b>{confidenceLabel(selected.confidence)}</b></span>
-        </div>
-      )}
+      <div className="timeline-help">
+        <span>Przeciągnij: historia</span>
+        <span>Kółko myszy: przybliżenie</span>
+        <span>Podwójne kliknięcie: bieżący ruch</span>
+        <b>{visible.length} rekordów w widoku</b>
+      </div>
     </div>
   );
 }
