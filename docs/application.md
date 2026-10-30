@@ -97,31 +97,23 @@ są znane w eksperymencie, ale nie byłyby dostępne w prawdziwym monitoringu.
 
 Model nie otrzymuje rzeczywistych etykiet jako cech wejściowych.
 
-## Dlaczego scenariusz zawiera 4 900 rekordów
+## Zakresy analizy
 
-Liczba 4 900 dotyczy wyłącznie demonstracji w aplikacji, a nie końcowej oceny
-modelu. Scenariusz składa się z 98 partii po 50 rekordów, dlatego przy domyślnym
-tempie trwa 98 sekund. Zawiera:
+Aplikacja nie układa sztucznego scenariusza z wybranych klas. Użytkownik może
+uruchomić analizę krótkiego, spójnego fragmentu 5000 rekordów, rozszerzonego
+fragmentu 10 000 rekordów albo całego oczyszczonego zbioru testowego. Fragment
+jest wybierany losowo, lecz rekordy zachowują kolejność ze źródła. Ziarno oraz
+zakres źródłowy są zapisywane w wyniku sesji, dzięki czemu wybór można
+zidentyfikować i odtworzyć.
 
-- 2 400 rekordów ruchu `Normal` rozdzielonych między fazy zagrożeń,
-- 500 rekordów `Probe`,
-- 1 200 rekordów `DoS`,
-- 600 rekordów `R2L`,
-- 200 rekordów `U2R`.
+Naturalny fragment nie gwarantuje obecności każdej klasy ataku. Jest to celowe:
+interfejs pokazuje rezultat modelu dla rzeczywistej kolejności danych, a nie
+przygotowaną z góry sekwencję zdarzeń. Partie po 50 rekordów odpowiadają
+wyłącznie za tempo wyświetlania i nie zmieniają predykcji.
 
-Rekordy są losowane w sposób powtarzalny z oczyszczonego zbioru `corrected`
-i układane w fazy. Taki scenariusz ma trzy praktyczne zalety: trwa krócej niż
-dwie minuty, zawsze pokazuje również rzadkie klasy `R2L` i `U2R` oraz pozwala
-porównywać kolejne uruchomienia na tej samej sekwencji zdarzeń. Odtworzenie
-całego surowego zbioru, który ma około 311 tysięcy rekordów, przy 50 rekordach
-na sekundę trwałoby około 104 minut i przez znaczną część czasu pokazywałoby
-powtarzalny ruch.
-
-Pełny oczyszczony zbiór testowy nie jest pomijany. Polecenie
-`python -m ids_kdd99.final_cli` wykorzystuje go do niezależnej końcowej oceny
-modelu. Zakładka **Ocena modelu** w dashboardzie opisuje natomiast wynik na
-4 900 rekordach scenariusza, aby pozostał zgodny z tym, co użytkownik właśnie
-obserwuje.
+Polecenie `python -m ids_kdd99.final_cli` nadal wykorzystuje pełny oczyszczony
+zbiór `corrected` do niezależnej końcowej oceny modelu. Widok **Model i wyniki**
+w aplikacji opisuje natomiast wynik aktualnie wybranego zakresu.
 
 ## Ograniczenia
 

@@ -130,10 +130,10 @@ function TestLauncher({
   return (
     <section className="test-launcher">
       <div className="test-intro">
-        <h2>Wybierz zakres ruchu do analizy</h2>
+        <h2>Wybierz zakres danych</h2>
         <p>
-          Każdy wariant wykorzystuje rzeczywiste rekordy ze zbioru testowego KDD99.
-          Po przygotowaniu wyników aplikacja automatycznie uruchomi monitoring.
+          Każdy wariant analizuje rzeczywiste rekordy ze zbioru testowego KDD99.
+          Po przygotowaniu wyników XNetwork automatycznie przejdzie do monitoringu.
         </p>
       </div>
       <div className="test-mode-grid">
@@ -149,7 +149,7 @@ function TestLauncher({
               disabled={starting || !item.available}
               onClick={() => onStart(item.mode)}
             >
-              {item.available ? "Uruchom analizę" : "Tryb niedostępny"}
+              {item.available ? "Rozpocznij analizę" : "Tryb niedostępny"}
             </button>
           </article>
         ))}
@@ -351,7 +351,7 @@ function App() {
       <main className="state-screen">
         <div className="brand-mark pulse">X</div>
         <h1>Łączenie z aplikacją</h1>
-        <p>Sprawdzanie dostępności modelu i wariantów demonstracji.</p>
+        <p>Sprawdzanie modelu i dostępnych zakresów analizy.</p>
         <div className="loader"><span /></div>
       </main>
     );
@@ -362,12 +362,11 @@ function App() {
       <div className="app-shell">
         <aside className="sidebar">
           <Brand />
-          <nav><button className="active"><span>▷</span> Test</button></nav>
+          <nav><button className="active"><span>▷</span> Analiza</button></nav>
           <ThemeToggle theme={theme} onToggle={() => setTheme((value) => value === "dark" ? "light" : "dark")} />
-          <div className="sidebar-footer"><span className="online-dot" /><div><b>Model gotowy</b><small>wersja {application.model.model_version}</small></div></div>
         </aside>
         <main className="content">
-          <header className="topbar"><h1>Uruchom demonstrację</h1></header>
+          <header className="topbar"><h1>Nowa analiza</h1></header>
           <TestLauncher application={application} session={session} starting={starting} onStart={startTest} />
         </main>
       </div>
@@ -379,39 +378,34 @@ function App() {
       <aside className="sidebar">
         <Brand />
         <nav>
-          <button className={view === "tests" ? "active" : ""} onClick={() => setView("tests")}><span>▷</span> Test</button>
+          <button className={view === "tests" ? "active" : ""} onClick={() => setView("tests")}><span>▷</span> Analiza</button>
           <button className={view === "monitoring" ? "active" : ""} onClick={() => setView("monitoring")}><span>◉</span> Monitoring</button>
           <button className={view === "incidents" ? "active" : ""} onClick={() => setView("incidents")}><span>◇</span> Incydenty <em>{visibleIncidents.length}</em></button>
-          <button className={view === "model" ? "active" : ""} onClick={() => setView("model")}><span>⌁</span> Model i jakość</button>
+          <button className={view === "model" ? "active" : ""} onClick={() => setView("model")}><span>⌁</span> Model i wyniki</button>
         </nav>
         <ThemeToggle theme={theme} onToggle={() => setTheme((value) => value === "dark" ? "light" : "dark")} />
-        <div className="sidebar-footer">
-          <span className="online-dot" />
-          <div><b>Backend online</b><small>model {data.model.model_version}</small></div>
-        </div>
       </aside>
 
       <main className="content">
         <header className="topbar">
-          <h1>{view === "tests" ? "Uruchom demonstrację" : view === "monitoring" ? "Monitoring sieci" : view === "incidents" ? "Rejestr incydentów" : "Model i jakość detekcji"}</h1>
+          <h1>{view === "tests" ? "Nowa analiza" : view === "monitoring" ? "Monitoring sieci" : view === "incidents" ? "Rejestr incydentów" : "Model i wyniki"}</h1>
           {view !== "tests" && <div className="controls">
             <button className="button-secondary" disabled={completed} onClick={() => setRunning((value) => !value)}>{completed ? "Zakończono" : running ? "Wstrzymaj" : "Wznów"}</button>
-            <button className="button-primary" onClick={reset}>Uruchom od nowa</button>
+            <button className="button-primary" onClick={reset}>Od początku</button>
           </div>}
         </header>
 
         {view !== "tests" && <><div className="progress-track"><span style={{ width: `${progress}%` }} /></div>
-        <div className="run-caption"><span>Rekord {number.format(current.record_end)} z {number.format(data.demo.total_records)}</span><span>{completed ? "Scenariusz zakończony" : running ? "Analiza trwa" : "Symulacja wstrzymana"} · {current.time_seconds} s</span></div></>}
+        <div className="run-caption"><span>Rekord {number.format(current.record_end)} z {number.format(data.demo.total_records)}</span><span>{completed ? "Analiza zakończona" : running ? "Monitoring aktywny" : "Analiza wstrzymana"} · {current.time_seconds} s</span></div></>}
 
         {view === "tests" && <TestLauncher application={application} session={session} starting={starting} onStart={startTest} />}
 
         {view === "monitoring" && (
           <>
             <section className="metrics-grid">
-              <Metric label="Przetworzone rekordy" value={number.format(current.record_end)} detail={`${progress.toFixed(0)}% scenariusza`} />
-              <Metric label="Wykrycia w ostatniej partii" value={number.format(current.alarm_count)} detail={`${current.attack_share.toFixed(0)}% z ${data.demo.batch_size} rekordów`} tone={current.alarm_count ? "danger" : "good"} />
-              <Metric label="Otwarte incydenty" value={activeIncident ? "1" : "0"} detail={activeIncident ? `${activeIncident.attack_class} wymaga uwagi` : "brak aktywnych zagrożeń"} tone={activeIncident ? "danger" : "good"} />
-              <Metric label="Dominująca klasa wykryć" value={current.attack_class ?? "Normal"} detail={current.confidence ? `${(current.confidence * 100).toFixed(1)}% średniej pewności` : "brak wykryć w ostatniej partii"} tone={current.attack_class ? "danger" : "good"} />
+              <Metric label={`Wykrycia · ostatnie ${data.demo.batch_size} rekordów`} value={number.format(current.alarm_count)} detail={`${current.alarm_count} z ${data.demo.batch_size} · ${current.attack_share.toFixed(0)}%`} tone={current.alarm_count ? "danger" : "good"} />
+              <Metric label="Aktywny incydent" value={activeIncident?.attack_class ?? "Brak"} detail={activeIncident ? `${activeIncident.id} wymaga uwagi` : "brak trwającej serii wykryć"} tone={activeIncident ? "danger" : "good"} />
+              <Metric label="Najczęstsza klasa wykryć" value={current.attack_class ?? "Normal"} detail={current.confidence ? `${(current.confidence * 100).toFixed(1)}% średniej pewności` : "brak wykryć w ostatnich rekordach"} tone={current.attack_class ? "danger" : "good"} />
             </section>
 
             <section className="monitor-grid">
@@ -429,10 +423,6 @@ function App() {
                 {activeIncident ? <IncidentCard incident={activeIncident} active /> : (
                   <article className="all-clear"><span>✓</span><h3>Brak aktywnego incydentu</h3><p>Ostatnie rekordy nie zawierają trwającej serii wykryć.</p></article>
                 )}
-                <article className="panel evidence-panel">
-                  <h2>Bieżąca partia</h2>
-                  <dl><div><dt>Zakres</dt><dd>{number.format(Math.max(1, current.record_end - data.demo.batch_size + 1))}–{number.format(current.record_end)}</dd></div><div><dt>Alarmy</dt><dd>{current.alarm_count}</dd></div><div><dt>Klasa</dt><dd>{current.attack_class ?? "—"}</dd></div><div><dt>Czas</dt><dd>{current.time_seconds} s</dd></div></dl>
-                </article>
               </div>
             </section>
 
@@ -493,6 +483,8 @@ function App() {
         )}
 
         {view === "model" && (
+          <>
+          <p className="view-description">Parametry aktywnego modelu oraz wyniki jakości dla wybranego zakresu danych.</p>
           <div className="model-grid">
             <section className="panel model-card">
               <p className="eyebrow">AKTYWNY ARTEFAKT</p><h2>Random Forest pipeline</h2>
@@ -502,10 +494,10 @@ function App() {
             {completed ? (
               <>
                 <section className="panel quality-card">
-                  <p className="eyebrow">SCENARIUSZ DEMONSTRACYJNY</p><h2>Jakość klasyfikacji</h2>
+                  <p className="eyebrow">BIEŻĄCA ANALIZA</p><h2>Jakość klasyfikacji</h2>
                   <div className="quality-number">{(data.demo.evaluation.accuracy * 100).toFixed(2)}<span>%</span></div><p>accuracy na {number.format(data.demo.evaluation.processed)} rekordach scenariusza</p>
                   <div className="quality-errors"><span><b>{data.demo.evaluation.false_alarms}</b> fałszywe alarmy</span><span><b>{data.demo.evaluation.missed_attacks}</b> pominięte ataki</span></div>
-                  <p className="panel-note">To wynik demonstracji. Oficjalne wyniki całego zbioru testowego są zapisane oddzielnie w raporcie eksperymentu.</p>
+                  <p className="panel-note">To wynik bieżącej analizy. Oficjalne wyniki całego zbioru testowego są zapisane oddzielnie w raporcie eksperymentu.</p>
                 </section>
                 <section className="panel class-card">
                   <p className="eyebrow">ROZKŁAD PREDYKCJI</p><h2>Klasy ruchu</h2>
@@ -518,12 +510,13 @@ function App() {
               </>
             ) : (
               <section className="panel quality-card">
-                <p className="eyebrow">SCENARIUSZ DEMONSTRACYJNY</p><h2>Ocena po zakończeniu</h2>
+                <p className="eyebrow">BIEŻĄCA ANALIZA</p><h2>Ocena po zakończeniu</h2>
                 <p>Wyniki jakości i rozkład predykcji pojawią się po przetworzeniu wszystkich rekordów.</p>
-                <p className="panel-note">Zapobiega to ujawnianiu rezultatu symulacji przed jej zakończeniem.</p>
+                <p className="panel-note">Wynik pozostaje ukryty do zakończenia analizy.</p>
               </section>
             )}
           </div>
+          </>
         )}
       </main>
     </div>

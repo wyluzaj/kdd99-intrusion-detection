@@ -82,7 +82,7 @@ def describe_test_modes(total_test_records: int) -> tuple[TestModeDescription, .
     return (
         TestModeDescription(
             mode=TestMode.SHORT_WINDOW,
-            name="Krótka demonstracja",
+            name="Krótka analiza",
             description=(
                 "Losowy, spójny fragment 5000 rekordów bez zmiany ich kolejności."
             ),
@@ -91,7 +91,7 @@ def describe_test_modes(total_test_records: int) -> tuple[TestModeDescription, .
         ),
         TestModeDescription(
             mode=TestMode.RANDOM_WINDOW,
-            name="Losowe okno",
+            name="Rozszerzona analiza",
             description=(
                 "Spójny fragment 10000 rekordów zachowujący naturalną kolejność."
             ),

@@ -18,7 +18,7 @@ const responses = [
     expected_features: [],
     classes: ["DoS", "Normal", "Probe", "R2L", "U2R"],
   },
-  { modes: [{ mode: "short_window", name: "Krótka demonstracja", description: "Opis", record_count: 5000, available: true }] },
+  { modes: [{ mode: "short_window", name: "Krótka analiza", description: "Opis", record_count: 5000, available: true }] },
 ];
 
 const session = {
@@ -69,7 +69,7 @@ const demo = {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("API sesji testowej", () => {
-  it("pobiera stan, model i tryby bez uruchamiania demonstracji", async () => {
+  it("pobiera stan, model i tryby bez uruchamiania analizy", async () => {
     const fetchMock = vi.fn().mockImplementation((url: string) => {
       const index = url.endsWith("/health") ? 0 : url.endsWith("/model") ? 1 : 2;
       return Promise.resolve({ ok: true, json: () => Promise.resolve(responses[index]) });

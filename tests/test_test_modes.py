@@ -64,7 +64,7 @@ def test_different_seeds_can_select_different_windows() -> None:
 
 
 def test_short_window_seed_changes_selected_range() -> None:
-    """Krótka demonstracja również powinna umożliwiać zmianę przebiegu."""
+    """Krótka analiza również powinna umożliwiać zmianę zakresu."""
     dataset = _full_dataset()
 
     first = select_test_dataset(dataset, Mode.SHORT_WINDOW, seed=1)

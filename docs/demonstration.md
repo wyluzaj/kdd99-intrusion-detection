@@ -23,9 +23,9 @@ Obie usługi powinny uzyskać status `healthy`. Następnie należy otworzyć
 1. **Architektura.** Wyjaśnić, że React prezentuje konsolę operatora, Nginx
    serwuje frontend i przekazuje żądania, a FastAPI korzysta z wcześniej
    wytrenowanego pipeline'u Random Forest. Aplikacja nie trenuje modelu.
-2. **Identyfikacja modelu.** W widoku „Model i jakość” pokazać wersję modelu,
+2. **Identyfikacja modelu.** W widoku „Model i wyniki” pokazać wersję modelu,
    skrót artefaktu, 41 cech wejściowych i 39 cech używanych przez model.
-3. **Wybór danych.** Uruchomić krótką demonstrację 5000 kolejnych rekordów i
+3. **Wybór danych.** Uruchomić krótką analizę 5000 kolejnych rekordów i
    wskazać ziarno oraz zakres źródłowy zwrócony przez backend.
 4. **Ruch normalny.** W monitoringu wskazać, że każdy rekord jest klasyfikowany
    osobno i ma własny odcinek na linii schodkowej, a partie po 50 służą
@@ -34,14 +34,15 @@ Obie usługi powinny uzyskać status `healthy`. Następnie należy otworzyć
 5. **Wykrycie.** Po pierwszej predykcji innej niż `Normal` pokazać aktywny
    incydent, pewność oraz zalecane działanie. Wyjaśnić, że nie istnieje próg
    liczby alarmów wymagany do jego utworzenia.
-6. **Obsługa incydentu.** W rejestrze potwierdzić incydent, a po zakończeniu
-   epizodu zmienić jego status na zamknięty.
+6. **Obsługa incydentu.** Kliknąć kartę ostatniego wykrycia, aby otworzyć
+   odpowiadający mu wpis w rejestrze, dodać notatkę, potwierdzić incydent,
+   a po zakończeniu epizodu zmienić jego status na zamknięty.
 7. **Ocena.** Wyjaśnić, że metryki w interfejsie dotyczą wybranego fragmentu,
    natomiast oficjalna ocena pracy została wykonana na pełnym, oczyszczonym
    zbiorze `corrected` i jest zapisana w raportach.
 
 Przyciski „Wstrzymaj” i „Wznów” pozwalają zatrzymać scenariusz podczas
-omawiania widoku. „Uruchom od nowa” przywraca powtarzalny stan początkowy.
+omawiania widoku. „Od początku” przywraca stan początkowy bieżącej analizy.
 
 ## Najważniejsze zastrzeżenie
 

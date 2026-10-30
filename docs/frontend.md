@@ -41,13 +41,13 @@ VITE_API_URL=http://127.0.0.1:8000
 
 Monitoring uruchamia się automatycznie i pokazuje:
 
-- postęp scenariusza oraz bieżącą partię 50 rekordów;
-- udział indywidualnych predykcji innych niż `Normal` w ostatniej partii;
+- postęp analizy nad wykresem;
+- udział indywidualnych predykcji innych niż `Normal` w ostatnich 50 rekordach;
 - aktywny incydent z klasą, pewnością i zaleceniem;
 - przesuwany wykres indywidualnych predykcji z klasą i pewnością;
 - ostatnie wykryte epizody.
 
-Przyciski pozwalają wstrzymać, wznowić i rozpocząć demonstrację od początku.
+Przyciski pozwalają wstrzymać, wznowić i rozpocząć analizę od początku.
 Wykres ma postać ciągłej linii schodkowej: poziomy odcinek pokazuje klasę
 rekordu, pionowy skok jej zmianę, a markery wyróżniają wykrycia ataków.
 Przeciągnięcie myszą pozwala wrócić do wcześniejszego fragmentu również podczas
@@ -55,21 +55,28 @@ odtwarzania, kółko myszy zmienia skalę, a wskazanie lub kliknięcie rekordu
 pokazuje jego numer, klasę i pewność. Podwójne kliknięcie albo przycisk „Powrót
 do bieżącego” przywraca śledzenie najnowszych decyzji. Kliknięcie markera ataku
 wyróżnia powiązany incydent w sekcji „Ostatnie wykrycia”, również gdy wybrany
-epizod jest starszy niż trzy najnowsze pozycje.
+epizod jest starszy niż trzy najnowsze pozycje. Cała karta jest klikalna i
+otwiera dokładnie ten incydent w rejestrze.
 
 ### Rejestr incydentów
 
 Rejestr zawiera jeden wpis dla całego epizodu, a nie osobny alarm dla każdego
 rekordu. Każda predykcja ataku jest jednak wykryciem, a wpis łączy wyłącznie
-sąsiadujące wykrycia tej samej klasy. Operator może potwierdzić incydent i zamknąć go po zakończeniu
-epizodu. Statusy są stanem lokalnej sesji przeglądarki i nie są jeszcze
+sąsiadujące wykrycia tej samej klasy. Operator może potwierdzić incydent,
+zamknąć go po zakończeniu epizodu i dodać do niego notatkę. Statusy i notatki
+są stanem bieżącej analizy w przeglądarce. Są czyszczone po odświeżeniu strony,
+rozpoczęciu nowej analizy albo użyciu przycisku „Od początku” i nie są
 zapisywane w bazie danych.
 
-### Model i jakość
+### Model i wyniki
 
 Widok pokazuje wersję i skrót SHA-256 aktywnego modelu, liczbę cech oraz rozkład
 predykcji. Accuracy, fałszywe alarmy i pominięte ataki dotyczą wybranego zakresu.
 Oficjalne wyniki pełnego testu pozostają w raportach eksperymentalnych.
+
+Przełącznik w panelu bocznym pozwala wybrać jasny albo ciemny motyw. Wybór jest
+zapamiętywany w przeglądarce, a przy pierwszym uruchomieniu aplikacja respektuje
+preferencję systemową.
 
 ## Kontrola jakości
 
