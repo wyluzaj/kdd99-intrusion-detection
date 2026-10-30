@@ -1,5 +1,6 @@
 """Testy kontraktu HTTP backendu IDS."""
 
+import json
 from collections.abc import Iterator
 from threading import Event
 from time import sleep
@@ -13,6 +14,7 @@ from ids_kdd99.api import create_app
 from ids_kdd99.data import FEATURE_COLUMNS
 from ids_kdd99.inference import InferenceService
 from ids_kdd99.models import build_model_pipelines
+from ids_kdd99.preprocessing import PreprocessingError
 
 MODEL_FEATURES = tuple(
     column
@@ -334,3 +336,148 @@ def test_allows_ip_address_react_development_origin(client: TestClient) -> None:
 
     assert response.status_code == 200
     assert response.headers["access-control-allow-origin"] == "http://127.0.0.1:5173"
+
+
+@pytest.mark.parametrize("value", ["NaN", "Infinity", "-Infinity"])
+@pytest.mark.parametrize("feature", ["serror_rate", "src_bytes"])
+def test_rejects_non_finite_number_as_client_error(
+    client: TestClient,
+    feature: str,
+    value: str,
+) -> None:
+    """Wartość spoza standardu JSON nie powinna kończyć się błędem HTTP 500."""
+    body = json.dumps(_make_record()).replace(
+        f'"{feature}": {"0.0" if feature in RATE_FEATURES else "0"}',
+        f'"{feature}": {value}',
+    )
+    assert value in body
+
+    response = client.post(
+        "/api/v1/predict",
+        content=body,
+        headers={"Content-Type": "application/json"},
+    )
+
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["body", feature]
+    assert "input" not in response.json()["detail"][0]
+
+
+def test_reports_invalid_data_from_inference_layer(
+    client: TestClient,
+    monkeypatch,
+) -> None:
+    """Błąd warstwy danych powinien być zwracany klientowi jako HTTP 422."""
+    monkeypatch.setattr(
+        InferenceService,
+        "predict_one",
+        Mock(side_effect=PreprocessingError("Niepoprawny rekord.")),
+    )
+
+    response = client.post("/api/v1/predict", json=_make_record())
+
+    assert response.status_code == 422
+    assert response.json() == {"detail": "Niepoprawny rekord."}
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "payload"),
+    [
+        ("GET", "/api/v1/test-modes", None),
+        ("POST", "/api/v1/test-sessions", {"mode": "short_window"}),
+    ],
+)
+def test_reports_missing_local_data(
+    client: TestClient,
+    monkeypatch,
+    method: str,
+    path: str,
+    payload: dict[str, str] | None,
+) -> None:
+    """Brak plików KDD99 powinien być odróżniony od awarii serwera."""
+    monkeypatch.setattr(
+        "ids_kdd99.api.load_cleaned_test_dataset",
+        Mock(side_effect=FileNotFoundError("brak")),
+    )
+
+    response = client.request(method, path, json=payload)
+
+    assert response.status_code == 503
+    assert response.json() == {"detail": "Dane testowe są niedostępne."}
+
+
+def test_rejects_mode_larger_than_available_data(
+    client: TestClient,
+    monkeypatch,
+) -> None:
+    """Zbyt krótki zbiór nie powinien uruchamiać analizy wybranego zakresu."""
+    monkeypatch.setattr(
+        "ids_kdd99.api.load_cleaned_test_dataset",
+        Mock(return_value=pd.DataFrame({"value": range(100)})),
+    )
+
+    response = client.post("/api/v1/test-sessions", json={"mode": "short_window"})
+
+    assert response.status_code == 422
+
+
+def test_failed_session_exposes_error_without_result(
+    client: TestClient,
+    monkeypatch,
+) -> None:
+    """Awaria analizy powinna być widoczna w stanie sesji i blokować wynik."""
+    monkeypatch.setattr(
+        "ids_kdd99.api.load_cleaned_test_dataset",
+        Mock(return_value=pd.DataFrame({"value": range(100)})),
+    )
+    monkeypatch.setattr(
+        "ids_kdd99.api.prepare_selected_test_payload",
+        Mock(side_effect=RuntimeError("ukryty szczegół")),
+    )
+
+    created = client.post("/api/v1/test-sessions", json={"mode": "full_test"})
+    session_id = created.json()["session_id"]
+    session = _wait_for_session(client, session_id)
+    result = client.get(f"/api/v1/test-sessions/{session_id}/result")
+
+    assert session["status"] == "failed"
+    assert session["error"] == "Analiza nie powiodła się. Sprawdź logi backendu."
+    assert result.status_code == 409
+    assert "ukryty szczegół" not in result.text
+
+
+def test_reports_result_of_unknown_session(client: TestClient) -> None:
+    """Wynik nieznanej sesji powinien zwracać stabilne HTTP 404."""
+    response = client.get("/api/v1/test-sessions/not-found/result")
+
+    assert response.status_code == 404
+
+
+def test_prewarm_prepares_cache_before_startup(
+    inference_service: InferenceService,
+    monkeypatch,
+) -> None:
+    """Włączony prewarm powinien przygotować dane przed pierwszym żądaniem."""
+    loader = Mock()
+    monkeypatch.setenv("IDS_PREWARM_DATA_CACHE", "1")
+    monkeypatch.setattr("ids_kdd99.api.load_cleaned_test_dataset", loader)
+
+    with TestClient(create_app(inference_service)) as test_client:
+        assert test_client.get("/health").status_code == 200
+
+    loader.assert_called_once()
+
+
+def test_prewarm_does_not_block_startup_without_data(
+    inference_service: InferenceService,
+    monkeypatch,
+) -> None:
+    """Brak danych nie powinien wyłączać predykcji pojedynczych rekordów."""
+    monkeypatch.setenv("IDS_PREWARM_DATA_CACHE", "1")
+    monkeypatch.setattr(
+        "ids_kdd99.api.load_cleaned_test_dataset",
+        Mock(side_effect=FileNotFoundError("brak")),
+    )
+
+    with TestClient(create_app(inference_service)) as test_client:
+        assert test_client.get("/health").status_code == 200

@@ -163,17 +163,24 @@ def _summarize_attack_novelty(
     for group, mask in (("known", is_known), ("unseen", ~is_known)):
         actual_group = test_target.loc[mask]
         predicted_group = predicted.loc[mask]
-        accuracy = (
-            accuracy_score(actual_group, predicted_group)
-            if not actual_group.empty
-            else 0.0
-        )
+        if actual_group.empty:
+            rows.append(
+                {
+                    "group": group,
+                    "rows": 0,
+                    "attack_types": 0,
+                    "accuracy": 0.0,
+                    "recall_r2l": 0.0,
+                    "recall_u2r": 0.0,
+                }
+            )
+            continue
         rows.append(
             {
                 "group": group,
                 "rows": int(mask.sum()),
                 "attack_types": int(test_attack_types.loc[mask].nunique()),
-                "accuracy": accuracy,
+                "accuracy": accuracy_score(actual_group, predicted_group),
                 "recall_r2l": recall_score(
                     actual_group,
                     predicted_group,

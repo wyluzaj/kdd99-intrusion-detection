@@ -8,6 +8,7 @@ from pathlib import Path
 from time import perf_counter
 
 from fastapi import FastAPI, HTTPException, Request, status
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
@@ -114,6 +115,22 @@ def create_app(service: InferenceService | None = None) -> FastAPI:
         return JSONResponse(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             content={"detail": str(error)},
+        )
+
+    @application.exception_handler(RequestValidationError)
+    async def handle_validation_error(
+        _request: Request,
+        error: RequestValidationError,
+    ) -> JSONResponse:
+        """Opisz błąd bez echa wejścia, np. NaN niemożliwego do zapisania w JSON."""
+        return JSONResponse(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            content={
+                "detail": [
+                    {key: item[key] for key in ("type", "loc", "msg")}
+                    for item in error.errors()
+                ]
+            },
         )
 
     @application.get("/health", response_model=HealthResponse, tags=["system"])

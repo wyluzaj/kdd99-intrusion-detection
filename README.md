@@ -8,14 +8,14 @@ KDD Cup 1999.
 
 ## Cel projektu
 
-Projekt obejmuje dwa główne etapy:
+Projekt składa się z dwóch części:
 
-1. część badawczą, w której zostaną przygotowane dane i porównane algorytmy
-   klasyfikacji;
-2. część aplikacyjną, prezentującą działanie wybranego modelu na symulowanym
-   strumieniu rekordów sieciowych.
+1. badawczej, w której przygotowano dane i porównano algorytmy klasyfikacji;
+2. aplikacyjnej, czyli konsoli XNetwork pokazującej działanie wybranego modelu
+   na odtwarzanym strumieniu historycznych rekordów KDD Cup 1999. Aplikacja
+   nie przechwytuje rzeczywistego ruchu sieciowego.
 
-Porównywane będą następujące algorytmy:
+Porównano następujące algorytmy:
 
 - Decision Tree,
 - Random Forest,
@@ -24,7 +24,7 @@ Porównywane będą następujące algorytmy:
 - Gaussian Naive Bayes,
 - Multi-layer Perceptron.
 
-Modele będą rozpoznawały pięć klas ruchu:
+Modele rozpoznają pięć klas ruchu:
 
 - `Normal`,
 - `DoS`,
@@ -32,14 +32,39 @@ Modele będą rozpoznawały pięć klas ruchu:
 - `R2L`,
 - `U2R`.
 
-Głównym kryterium wyboru algorytmu będzie średnia wartość macro F1 uzyskana
-w pięciokrotnej stratyfikowanej walidacji krzyżowej. Zbiór `corrected` zostanie
-zachowany jako niezależny zbiór testowy.
+Głównym kryterium wyboru algorytmu była średnia wartość macro F1 uzyskana
+w pięciokrotnej stratyfikowanej walidacji krzyżowej. Najlepszy okazał się
+Random Forest. Na niezależnym zbiorze `corrected` osiągnął accuracy 0,9237
+i macro F1 0,5829. Różnica między tymi wartościami wynika ze słabego
+rozpoznawania klas R2L i U2R, co opisano w
+[`docs/final-model-results.md`](docs/final-model-results.md).
+
+## Szybkie uruchomienie
+
+Aplikacja wymaga lokalnego modelu i danych, które nie są częścią repozytorium:
+
+```text
+artifacts/final-model/random_forest.joblib
+data/raw/kddcup.data_10_percent_corrected
+data/raw/corrected
+```
+
+Dane należy pobrać zgodnie z [`docs/data.md`](docs/data.md), a model wytrenować
+poleceniem `kdd99-evaluate-final`. Następnie, przy działającym Docker Desktop:
+
+```powershell
+docker compose up --build -d
+```
+
+Konsola jest dostępna pod adresem <http://127.0.0.1:8080>, a API pod adresem
+<http://127.0.0.1:8001>. Szczegóły opisano w [`docs/docker.md`](docs/docker.md).
 
 ## Wymagania
 
 - Python 3.12 lub nowszy,
-- zależności wymienione w `pyproject.toml`.
+- zależności wymienione w `pyproject.toml`,
+- Node.js i npm do pracy nad frontendem,
+- Docker Desktop do uruchomienia kompletnej aplikacji.
 
 ## Instalacja środowiska deweloperskiego
 
@@ -50,6 +75,8 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 python -m pip install -e ".[dev]"
+cd frontend
+npm ci
 ```
 
 ## Kontrola jakości
@@ -58,6 +85,9 @@ python -m pip install -e ".[dev]"
 ruff check .
 ruff format --check .
 pytest
+cd frontend
+npm test
+npm run build
 ```
 
 Automatyczne formatowanie kodu można uruchomić poleceniem:
@@ -131,13 +161,15 @@ Każda funkcjonalność powstaje na osobnej gałęzi. Stosowane prefiksy:
 - `refactor/` — zmiany struktury kodu bez zmiany zachowania,
 - `chore/` — konfiguracja i prace techniczne.
 
-Pierwszą gałęzią roboczą jest `chore/project-setup`.
-
-## Planowana struktura
+## Struktura projektu
 
 ```text
-src/ids_kdd99/    kod źródłowy projektu
-tests/            testy automatyczne
+src/ids_kdd99/    kod eksperymentów, modelu i API FastAPI
+tests/            testy backendu
+frontend/         konsola React XNetwork z testami Vitest
+docker/           obrazy backendu i frontendu
+docs/             dokumentacja danych, eksperymentów i aplikacji
+reports/          śledzone wyniki eksperymentów i manifesty
 data/             lokalne dane, poza repozytorium
-artifacts/        wyniki i zapisane modele, poza repozytorium
+artifacts/        zapisane modele, poza repozytorium
 ```

@@ -17,6 +17,12 @@ jednakowo dla wszystkich zakresów, a przycisk „Przejdź do końca” od razu 
 odtwarzanie i odblokowuje wyniki. Czas przygotowania wyniku przez backend może
 być dłuższy dla większego zbioru.
 
+Backend prowadzi jedną analizę naraz. Jeśli po odświeżeniu strony albo w drugiej
+karcie analiza nadal trwa, kliknięcie „Rozpocznij analizę” dołącza do niej, a
+wynik dotyczy zakresu wybranego przy jej uruchomieniu. Błąd analizy jest
+pokazywany na ekranie wyboru zakresu, a ekran błędu połączenia pojawia się tylko
+wtedy, gdy backend przestaje odpowiadać.
+
 ## Uruchomienie
 
 Całą aplikację uruchamia jedno polecenie opisane w [`docker.md`](docker.md):

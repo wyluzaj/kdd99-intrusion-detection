@@ -12,11 +12,13 @@ const stageLabels: Record<string, string> = {
 
 export function TestLauncher({
   application,
+  error,
   session,
   starting,
   onStart,
 }: {
   application: ApplicationData;
+  error: string | null;
   session: TestSession | null;
   starting: boolean;
   onStart: (mode: TestMode) => void;
@@ -45,6 +47,7 @@ export function TestLauncher({
           </article>
         ))}
       </div>
+      {error && <p className="test-error" role="alert">{error}</p>}
       {session && starting && (
         <article className="session-progress" aria-live="polite">
           <div className="panel-heading">
