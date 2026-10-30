@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   buildIncidentSnapshot,
   isScenarioComplete,
+  orderIncidents,
+  playbackInterval,
+  PLAYBACK_DURATION_MS,
   selectPredictionWindow,
   selectRecentIncidents,
 } from "./dashboard";
@@ -63,6 +66,12 @@ describe("logika dashboardu", () => {
     expect(isScenarioComplete(96, 98)).toBe(false);
   });
 
+  it("odtwarza każdy zakres przez taki sam czas", () => {
+    expect(playbackInterval(100, 1000) * 100).toBe(PLAYBACK_DURATION_MS);
+    expect(playbackInterval(200, 1000) * 200).toBe(PLAYBACK_DURATION_MS);
+    expect(playbackInterval(1400, 1000) * 1400).toBeCloseTo(PLAYBACK_DURATION_MS);
+  });
+
   it("wybiera przesuwane okno indywidualnych predykcji", () => {
     const stream: DemoPrediction[] = Array.from({ length: 250 }, (_, index) => ({
       record_number: index + 1,
@@ -107,6 +116,34 @@ describe("logika dashboardu", () => {
       "EP-004",
       "EP-003",
       "EP-002",
+    ]);
+  });
+
+  it("utrzymuje wybrany incydent na górze rejestru mimo nowych wykryć", () => {
+    const incidents = ["EP-001", "EP-002", "EP-003"].map((id, index) => ({
+      ...incident,
+      id,
+      start_record: 800 + index * 100,
+    }));
+
+    expect(orderIncidents(incidents, "EP-001", "newest").map((item) => item.id)).toEqual([
+      "EP-001",
+      "EP-003",
+      "EP-002",
+    ]);
+  });
+
+  it("sortuje incydenty według typu, ale pozostawia wybrany na górze", () => {
+    const incidents = [
+      { ...incident, id: "EP-001", attack_class: "Probe" as const, start_record: 800 },
+      { ...incident, id: "EP-002", attack_class: "DoS" as const, start_record: 900 },
+      { ...incident, id: "EP-003", attack_class: "R2L" as const, start_record: 1000 },
+    ];
+
+    expect(orderIncidents(incidents, "EP-003", "type").map((item) => item.id)).toEqual([
+      "EP-003",
+      "EP-002",
+      "EP-001",
     ]);
   });
 });

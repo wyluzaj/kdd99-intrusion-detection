@@ -8,8 +8,11 @@ import {
 import {
   buildIncidentSnapshot,
   isScenarioComplete,
+  orderIncidents,
+  playbackInterval,
   selectRecentIncidents,
 } from "./dashboard";
+import type { IncidentSort } from "./dashboard";
 import { PredictionTimeline } from "./PredictionTimeline";
 import type {
   ApplicationData,
@@ -25,8 +28,6 @@ type View = "tests" | "monitoring" | "incidents" | "model";
 type Theme = "dark" | "light";
 
 const number = new Intl.NumberFormat("pl-PL");
-const TARGET_PLAYBACK_DURATION_MS = 90_000;
-
 function Brand() {
   return (
     <div className="brand">
@@ -187,6 +188,7 @@ function App() {
   const [selectedIncidentId, setSelectedIncidentId] = useState<string | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [noteDraft, setNoteDraft] = useState("");
+  const [incidentSort, setIncidentSort] = useState<IncidentSort>("newest");
   const [theme, setTheme] = useState<Theme>(() => {
     const saved = window.localStorage.getItem("xnetwork-theme");
     if (saved === "dark" || saved === "light") return saved;
@@ -214,16 +216,13 @@ function App() {
 
   useEffect(() => {
     if (!data || !running || currentIndex >= data.demo.batches.length - 1) return;
-    const playbackInterval = Math.max(
-      40,
-      Math.min(
-        data.demo.interval_ms,
-        TARGET_PLAYBACK_DURATION_MS / data.demo.batches.length,
-      ),
+    const interval = playbackInterval(
+      data.demo.batches.length,
+      data.demo.interval_ms,
     );
     const timer = window.setTimeout(
       () => setCurrentIndex((index) => index + 1),
-      playbackInterval,
+      interval,
     );
     return () => window.clearTimeout(timer);
   }, [currentIndex, data, running]);
@@ -233,7 +232,7 @@ function App() {
     const frame = window.requestAnimationFrame(() => {
       document.getElementById(`incident-${selectedIncidentId}`)?.scrollIntoView({
         behavior: "smooth",
-        block: "center",
+        block: "start",
       });
     });
     return () => window.cancelAnimationFrame(frame);
@@ -258,6 +257,10 @@ function App() {
   const recentIncidents = useMemo(
     () => selectRecentIncidents(visibleIncidents, selectedIncidentId),
     [selectedIncidentId, visibleIncidents],
+  );
+  const orderedIncidents = useMemo(
+    () => orderIncidents(visibleIncidents, selectedIncidentId, incidentSort),
+    [incidentSort, selectedIncidentId, visibleIncidents],
   );
   const progress = data && current ? (current.record_end / data.demo.total_records) * 100 : 0;
 
@@ -417,12 +420,6 @@ function App() {
                   onSelectPrediction={selectPrediction}
                   theme={theme}
                 />
-                <p className="panel-note">Linia schodkowa pokazuje indywidualne decyzje klasyfikatora. Pionowy skok oznacza zmianę klasy, a wyróżnione markery wskazują wykrycia ataków.</p>
-              </div>
-              <div className="side-stack">
-                {activeIncident ? <IncidentCard incident={activeIncident} active /> : (
-                  <article className="all-clear"><span>✓</span><h3>Brak aktywnego incydentu</h3><p>Ostatnie rekordy nie zawierają trwającej serii wykryć.</p></article>
-                )}
               </div>
             </section>
 
@@ -435,8 +432,20 @@ function App() {
 
         {view === "incidents" && (
           <section className="panel registry">
-            <div className="panel-heading"><h2>Incydenty wykryte do tej chwili</h2><span className="count-badge">{visibleIncidents.length}</span></div>
-            {visibleIncidents.length === 0 ? <p className="empty">Monitoring nie wykrył jeszcze żadnego incydentu.</p> : visibleIncidents.slice().reverse().map((incident) => {
+            <div className="panel-heading">
+              <h2>Incydenty wykryte do tej chwili</h2>
+              <div className="registry-tools">
+                <label>
+                  <span>Sortowanie</span>
+                  <select value={incidentSort} onChange={(event) => setIncidentSort(event.target.value as IncidentSort)}>
+                    <option value="newest">Najnowsze</option>
+                    <option value="type">Typ incydentu</option>
+                  </select>
+                </label>
+                <span className="count-badge">{visibleIncidents.length}</span>
+              </div>
+            </div>
+            {visibleIncidents.length === 0 ? <p className="empty">Monitoring nie wykrył jeszcze żadnego incydentu.</p> : orderedIncidents.map((incident) => {
               const status = statuses[incident.id] ?? "Nowy";
               const selected = incident.id === selectedIncidentId;
               return <div className="registry-entry" key={incident.id}>
@@ -497,7 +506,6 @@ function App() {
                   <p className="eyebrow">BIEŻĄCA ANALIZA</p><h2>Jakość klasyfikacji</h2>
                   <div className="quality-number">{(data.demo.evaluation.accuracy * 100).toFixed(2)}<span>%</span></div><p>accuracy na {number.format(data.demo.evaluation.processed)} rekordach scenariusza</p>
                   <div className="quality-errors"><span><b>{data.demo.evaluation.false_alarms}</b> fałszywe alarmy</span><span><b>{data.demo.evaluation.missed_attacks}</b> pominięte ataki</span></div>
-                  <p className="panel-note">To wynik bieżącej analizy. Oficjalne wyniki całego zbioru testowego są zapisane oddzielnie w raporcie eksperymentu.</p>
                 </section>
                 <section className="panel class-card">
                   <p className="eyebrow">ROZKŁAD PREDYKCJI</p><h2>Klasy ruchu</h2>

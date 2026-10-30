@@ -188,6 +188,41 @@ export function PredictionTimeline({
     return visible[Math.round(ratio * (visible.length - 1))] ?? null;
   }
 
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const handleWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.deltaY === 0) return;
+
+      const bounds = canvas.getBoundingClientRect();
+      const cursorRatio = clamp(
+        (event.clientX - bounds.left - MARGINS.left) /
+          (bounds.width - MARGINS.left - MARGINS.right),
+        0,
+        1,
+      );
+      const nextSize = clamp(
+        Math.round(windowSize * (event.deltaY > 0 ? 1.2 : 0.8)),
+        MIN_WINDOW_SIZE,
+        MAX_WINDOW_SIZE,
+      );
+      const currentStart = viewEnd - windowSize + 1;
+      const anchorRecord = currentStart + cursorRatio * (windowSize - 1);
+      const nextStart = anchorRecord - cursorRatio * (nextSize - 1);
+      const nextEnd = clamp(Math.round(nextStart + nextSize - 1), 1, currentRecord);
+      setFollowingLive(false);
+      setWindowSize(nextSize);
+      setViewEnd(nextEnd);
+      setSelected(null);
+    };
+
+    canvas.addEventListener("wheel", handleWheel, { passive: false });
+    return () => canvas.removeEventListener("wheel", handleWheel);
+  }, [currentRecord, viewEnd, windowSize]);
+
   function returnToLive() {
     setFollowingLive(true);
     setViewEnd(currentRecord);
@@ -264,29 +299,6 @@ export function PredictionTimeline({
               dragRef.current = null;
             }
           }}
-          onWheel={(event) => {
-            event.preventDefault();
-            const bounds = event.currentTarget.getBoundingClientRect();
-            const cursorRatio = clamp(
-              (event.clientX - bounds.left - MARGINS.left) /
-                (bounds.width - MARGINS.left - MARGINS.right),
-              0,
-              1,
-            );
-            const nextSize = clamp(
-              Math.round(windowSize * (event.deltaY > 0 ? 1.2 : 0.8)),
-              MIN_WINDOW_SIZE,
-              MAX_WINDOW_SIZE,
-            );
-            const currentStart = viewEnd - windowSize + 1;
-            const anchorRecord = currentStart + cursorRatio * (windowSize - 1);
-            const nextStart = anchorRecord - cursorRatio * (nextSize - 1);
-            const nextEnd = clamp(Math.round(nextStart + nextSize - 1), 1, currentRecord);
-            setFollowingLive(false);
-            setWindowSize(nextSize);
-            setViewEnd(nextEnd);
-            setSelected(null);
-          }}
           ref={canvasRef}
           role="img"
         />
@@ -299,12 +311,6 @@ export function PredictionTimeline({
         )}
       </div>
 
-      <div className="timeline-help">
-        <span>Przeciągnij: historia</span>
-        <span>Kółko myszy: przybliżenie</span>
-        <span>Podwójne kliknięcie: bieżący ruch</span>
-        <b>{visible.length} rekordów w widoku</b>
-      </div>
     </div>
   );
 }

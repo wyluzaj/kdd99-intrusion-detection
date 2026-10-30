@@ -1,9 +1,36 @@
 import type { DemoIncident, DemoPrediction } from "./types";
 
 const PENDING_EVIDENCE = "dostępne po zakończeniu epizodu";
+export const PLAYBACK_DURATION_MS = 90_000;
+export type IncidentSort = "newest" | "type";
 
 export function isScenarioComplete(currentIndex: number, batchCount: number) {
   return batchCount > 0 && currentIndex >= batchCount - 1;
+}
+
+export function playbackInterval(batchCount: number, fallbackInterval: number) {
+  if (batchCount <= 0) return fallbackInterval;
+  return Math.max(40, Math.min(fallbackInterval, PLAYBACK_DURATION_MS / batchCount));
+}
+
+export function orderIncidents(
+  incidents: DemoIncident[],
+  selectedIncidentId: string | null,
+  sort: IncidentSort,
+) {
+  const ordered = incidents.slice().sort((left, right) => {
+    if (sort === "type") {
+      const byType = left.attack_class.localeCompare(right.attack_class, "pl");
+      if (byType !== 0) return byType;
+    }
+    return right.start_record - left.start_record;
+  });
+  if (!selectedIncidentId) return ordered;
+
+  const selectedIndex = ordered.findIndex((item) => item.id === selectedIncidentId);
+  if (selectedIndex <= 0) return ordered;
+  const [selected] = ordered.splice(selectedIndex, 1);
+  return [selected, ...ordered];
 }
 
 export function selectPredictionWindow(
