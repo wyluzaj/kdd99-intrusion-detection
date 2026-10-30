@@ -1,6 +1,6 @@
-# Frontend React
+# Frontend React — XNetwork
 
-Frontend w katalogu `frontend/` jest docelową konsolą operatora dla backendu
+Frontend w katalogu `frontend/` jest konsolą operatora XNetwork dla backendu
 FastAPI. Po otwarciu pobiera stan serwera, informacje o modelu oraz katalog
 dostępnych zakresów. Użytkownik wybiera spójne okno 5000 lub 10000 rekordów
 albo pełny test i nie wpisuje ręcznie 41 cech.

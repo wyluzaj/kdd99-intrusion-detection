@@ -26,6 +26,15 @@ type View = "tests" | "monitoring" | "incidents" | "model";
 const number = new Intl.NumberFormat("pl-PL");
 const TARGET_PLAYBACK_DURATION_MS = 90_000;
 
+function Brand() {
+  return (
+    <div className="brand">
+      <div className="brand-mark">X</div>
+      <div><b>XNetwork</b><span>KDD99 IDS</span></div>
+    </div>
+  );
+}
+
 function Metric({ label, value, detail, tone = "neutral" }: {
   label: string;
   value: string;
@@ -57,7 +66,6 @@ function IncidentCard({
     >
       <div className="incident-topline">
         <span className={`class-pill class-${incident.attack_class.toLowerCase()}`}>{incident.attack_class}</span>
-        {selected && <span className="selected-label">WYBRANY</span>}
         <span className="incident-id">{incident.id}</span>
       </div>
       <h3>{active ? "Aktywne zagrożenie" : `Wykrycie ${incident.attack_class}`}</h3>
@@ -94,7 +102,6 @@ function TestLauncher({
   return (
     <section className="test-launcher">
       <div className="test-intro">
-        <p className="eyebrow">DEMONSTRACJA SYSTEMU IDS</p>
         <h2>Wybierz zakres ruchu do analizy</h2>
         <p>
           Każdy wariant wykorzystuje rzeczywiste rekordy ze zbioru testowego KDD99.
@@ -123,7 +130,6 @@ function TestLauncher({
         <article className="session-progress" aria-live="polite">
           <div className="panel-heading">
             <div>
-              <p className="eyebrow">PRZYGOTOWANIE MONITORINGU</p>
               <h2>{stageLabels[session.stage] ?? session.stage}</h2>
             </div>
             <strong>{session.progress_percent.toFixed(0)}%</strong>
@@ -262,7 +268,7 @@ function App() {
   if (error) {
     return (
       <main className="state-screen">
-        <div className="brand-mark">S</div>
+        <div className="brand-mark">X</div>
         <h1>Nie udało się połączyć z backendem</h1>
         <p>{error}</p>
         <code>docker compose up --build</code>
@@ -274,7 +280,7 @@ function App() {
   if (!application) {
     return (
       <main className="state-screen">
-        <div className="brand-mark pulse">S</div>
+        <div className="brand-mark pulse">X</div>
         <h1>Łączenie z aplikacją</h1>
         <p>Sprawdzanie dostępności modelu i wariantów demonstracji.</p>
         <div className="loader"><span /></div>
@@ -286,12 +292,12 @@ function App() {
     return (
       <div className="app-shell">
         <aside className="sidebar">
-          <div className="brand"><div className="brand-mark">S</div><div><b>Sentinel</b><span>KDD99 IDS</span></div></div>
+          <Brand />
           <nav><button className="active"><span>▷</span> Test</button></nav>
           <div className="sidebar-footer"><span className="online-dot" /><div><b>Model gotowy</b><small>wersja {application.model.model_version}</small></div></div>
         </aside>
         <main className="content">
-          <header className="topbar"><div><p className="eyebrow">LABORATORYJNE CENTRUM OPERACYJNE</p><h1>Uruchom demonstrację</h1></div></header>
+          <header className="topbar"><h1>Uruchom demonstrację</h1></header>
           <TestLauncher application={application} session={session} starting={starting} onStart={startTest} />
         </main>
       </div>
@@ -301,7 +307,7 @@ function App() {
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <div className="brand"><div className="brand-mark">S</div><div><b>Sentinel</b><span>KDD99 IDS</span></div></div>
+        <Brand />
         <nav>
           <button className={view === "tests" ? "active" : ""} onClick={() => setView("tests")}><span>▷</span> Test</button>
           <button className={view === "monitoring" ? "active" : ""} onClick={() => setView("monitoring")}><span>◉</span> Monitoring</button>
@@ -316,7 +322,7 @@ function App() {
 
       <main className="content">
         <header className="topbar">
-          <div><p className="eyebrow">LABORATORYJNE CENTRUM OPERACYJNE</p><h1>{view === "tests" ? "Uruchom demonstrację" : view === "monitoring" ? "Monitoring sieci" : view === "incidents" ? "Rejestr incydentów" : "Model i jakość detekcji"}</h1></div>
+          <h1>{view === "tests" ? "Uruchom demonstrację" : view === "monitoring" ? "Monitoring sieci" : view === "incidents" ? "Rejestr incydentów" : "Model i jakość detekcji"}</h1>
           {view !== "tests" && <div className="controls">
             <button className="button-secondary" disabled={completed} onClick={() => setRunning((value) => !value)}>{completed ? "Zakończono" : running ? "Wstrzymaj" : "Wznów"}</button>
             <button className="button-primary" onClick={reset}>Uruchom od nowa</button>
@@ -339,7 +345,7 @@ function App() {
 
             <section className="monitor-grid">
               <div className="panel chart-panel">
-                <div className="panel-heading"><div><p className="eyebrow">TELEMETRIA</p><h2>Klasyfikacja kolejnych rekordów</h2></div></div>
+                <div className="panel-heading"><h2>Klasyfikacja kolejnych rekordów</h2></div>
                 <PredictionTimeline
                   predictions={data.demo.predictions}
                   currentRecord={current.record_end}
@@ -352,14 +358,14 @@ function App() {
                   <article className="all-clear"><span>✓</span><h3>Brak aktywnego incydentu</h3><p>Ostatnie rekordy nie zawierają trwającej serii wykryć.</p></article>
                 )}
                 <article className="panel evidence-panel">
-                  <p className="eyebrow">BIEŻĄCA PARTIA</p>
+                  <h2>Bieżąca partia</h2>
                   <dl><div><dt>Zakres</dt><dd>{number.format(Math.max(1, current.record_end - data.demo.batch_size + 1))}–{number.format(current.record_end)}</dd></div><div><dt>Alarmy</dt><dd>{current.alarm_count}</dd></div><div><dt>Klasa</dt><dd>{current.attack_class ?? "—"}</dd></div><div><dt>Czas</dt><dd>{current.time_seconds} s</dd></div></dl>
                 </article>
               </div>
             </section>
 
             <section className="panel recent-panel">
-              <div className="panel-heading"><div><p className="eyebrow">HISTORIA</p><h2>Ostatnie wykrycia</h2></div><button className="text-button" onClick={() => setView("incidents")}>Pokaż rejestr →</button></div>
+              <div className="panel-heading"><h2>Ostatnie wykrycia</h2><button className="text-button" onClick={() => setView("incidents")}>Pokaż rejestr →</button></div>
               {visibleIncidents.length ? <div className="recent-list">{recentIncidents.map((incident) => <IncidentCard key={incident.id} incident={incident} selected={incident.id === selectedIncidentId} />)}</div> : <p className="empty">Pierwsze wykrycie pojawi się po sklasyfikowaniu rekordu jako atak.</p>}
             </section>
           </>
@@ -367,7 +373,7 @@ function App() {
 
         {view === "incidents" && (
           <section className="panel registry">
-            <div className="panel-heading"><div><p className="eyebrow">KOLEJKA OPERATORA</p><h2>Incydenty wykryte do tej chwili</h2></div><span className="count-badge">{visibleIncidents.length}</span></div>
+            <div className="panel-heading"><h2>Incydenty wykryte do tej chwili</h2><span className="count-badge">{visibleIncidents.length}</span></div>
             {visibleIncidents.length === 0 ? <p className="empty">Monitoring nie wykrył jeszcze żadnego incydentu.</p> : visibleIncidents.slice().reverse().map((incident) => {
               const status = statuses[incident.id] ?? "Nowy";
               return <article className="registry-row" key={incident.id}>
