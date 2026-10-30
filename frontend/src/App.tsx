@@ -54,15 +54,26 @@ function IncidentCard({
   incident,
   active,
   selected,
+  onOpen,
 }: {
   incident: DemoIncident;
   active?: boolean;
   selected?: boolean;
+  onOpen?: () => void;
 }) {
   return (
     <article
       aria-current={selected ? "true" : undefined}
-      className={`incident-card ${active ? "incident-active" : ""} ${selected ? "incident-selected" : ""}`}
+      className={`incident-card ${active ? "incident-active" : ""} ${selected ? "incident-selected" : ""} ${onOpen ? "incident-clickable" : ""}`}
+      onClick={onOpen}
+      onKeyDown={(event) => {
+        if (onOpen && (event.key === "Enter" || event.key === " ")) {
+          event.preventDefault();
+          onOpen();
+        }
+      }}
+      role={onOpen ? "button" : undefined}
+      tabIndex={onOpen ? 0 : undefined}
     >
       <div className="incident-topline">
         <span className={`class-pill class-${incident.attack_class.toLowerCase()}`}>{incident.attack_class}</span>
@@ -157,6 +168,8 @@ function App() {
   const [view, setView] = useState<View>("tests");
   const [statuses, setStatuses] = useState<Record<string, IncidentStatus>>({});
   const [selectedIncidentId, setSelectedIncidentId] = useState<string | null>(null);
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [noteDraft, setNoteDraft] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -188,6 +201,17 @@ function App() {
     return () => window.clearTimeout(timer);
   }, [currentIndex, data, running]);
 
+  useEffect(() => {
+    if (view !== "incidents" || !selectedIncidentId) return;
+    const frame = window.requestAnimationFrame(() => {
+      document.getElementById(`incident-${selectedIncidentId}`)?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [selectedIncidentId, view]);
+
   const current = data?.demo.batches[currentIndex];
   const completed = isScenarioComplete(
     currentIndex,
@@ -214,6 +238,8 @@ function App() {
     setCurrentIndex(0);
     setStatuses({});
     setSelectedIncidentId(null);
+    setNotes({});
+    setNoteDraft("");
     setRunning(true);
     setView("monitoring");
   }
@@ -228,6 +254,8 @@ function App() {
     setError(null);
     setStatuses({});
     setSelectedIncidentId(null);
+    setNotes({});
+    setNoteDraft("");
     try {
       let currentSession = await createTestSession(mode);
       setSession(currentSession);
@@ -263,6 +291,20 @@ function App() {
         item.end_record >= prediction.record_number,
     );
     setSelectedIncidentId(incident?.id ?? null);
+  }
+
+  function openIncident(incidentId: string) {
+    setSelectedIncidentId(incidentId);
+    setNoteDraft(notes[incidentId] ?? "");
+    setView("incidents");
+  }
+
+  function saveIncidentNote() {
+    if (!selectedIncidentId) return;
+    setNotes((currentNotes) => ({
+      ...currentNotes,
+      [selectedIncidentId]: noteDraft.trim(),
+    }));
   }
 
   if (error) {
@@ -365,8 +407,8 @@ function App() {
             </section>
 
             <section className="panel recent-panel">
-              <div className="panel-heading"><h2>Ostatnie wykrycia</h2><button className="text-button" onClick={() => setView("incidents")}>Pokaż rejestr →</button></div>
-              {visibleIncidents.length ? <div className="recent-list">{recentIncidents.map((incident) => <IncidentCard key={incident.id} incident={incident} selected={incident.id === selectedIncidentId} />)}</div> : <p className="empty">Pierwsze wykrycie pojawi się po sklasyfikowaniu rekordu jako atak.</p>}
+              <div className="panel-heading"><h2>Ostatnie wykrycia</h2></div>
+              {visibleIncidents.length ? <div className="recent-list">{recentIncidents.map((incident) => <IncidentCard key={incident.id} incident={incident} selected={incident.id === selectedIncidentId} onOpen={() => openIncident(incident.id)} />)}</div> : <p className="empty">Pierwsze wykrycie pojawi się po sklasyfikowaniu rekordu jako atak.</p>}
             </section>
           </>
         )}
@@ -376,15 +418,46 @@ function App() {
             <div className="panel-heading"><h2>Incydenty wykryte do tej chwili</h2><span className="count-badge">{visibleIncidents.length}</span></div>
             {visibleIncidents.length === 0 ? <p className="empty">Monitoring nie wykrył jeszcze żadnego incydentu.</p> : visibleIncidents.slice().reverse().map((incident) => {
               const status = statuses[incident.id] ?? "Nowy";
-              return <article className="registry-row" key={incident.id}>
-                <div><span className={`class-pill class-${incident.attack_class.toLowerCase()}`}>{incident.attack_class}</span><b>{incident.id}</b><small>rekordy {number.format(incident.start_record)}–{number.format(incident.end_record)}</small></div>
-                <div className="registry-description"><b>{incident.priority} priorytet · {incident.event_count} zdarzeń</b><span>{incident.recommendation}</span></div>
-                <span className={`status status-${status.toLowerCase()}`}>{status}</span>
-                <div className="row-actions">
-                  <button disabled={status !== "Nowy"} onClick={() => setIncidentStatus(incident.id, "Potwierdzony")}>Potwierdź</button>
-                  <button disabled={status === "Zamknięty" || current.record_end < incident.close_record} onClick={() => setIncidentStatus(incident.id, "Zamknięty")}>Zamknij</button>
-                </div>
-              </article>;
+              const selected = incident.id === selectedIncidentId;
+              return <div className="registry-entry" key={incident.id}>
+                <article
+                  aria-current={selected ? "true" : undefined}
+                  className={`registry-row ${selected ? "registry-row-selected" : ""}`}
+                  id={`incident-${incident.id}`}
+                  onClick={() => openIncident(incident.id)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      openIncident(incident.id);
+                    }
+                  }}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <div><span className={`class-pill class-${incident.attack_class.toLowerCase()}`}>{incident.attack_class}</span><b>{incident.id}</b><small>rekordy {number.format(incident.start_record)}–{number.format(incident.end_record)}</small></div>
+                  <div className="registry-description"><b>{incident.priority} priorytet · {incident.event_count} zdarzeń</b><span>{incident.recommendation}</span></div>
+                  <span className={`status status-${status.toLowerCase()}`}>{status}</span>
+                  <div className="row-actions">
+                    {notes[incident.id] && <span aria-label="Incydent ma notatkę" className="note-indicator" title="Incydent ma notatkę">✎</span>}
+                    <button disabled={status !== "Nowy"} onClick={(event) => { event.stopPropagation(); setIncidentStatus(incident.id, "Potwierdzony"); }}>Potwierdź</button>
+                    <button disabled={status === "Zamknięty" || current.record_end < incident.close_record} onClick={(event) => { event.stopPropagation(); setIncidentStatus(incident.id, "Zamknięty"); }}>Zamknij</button>
+                  </div>
+                </article>
+                {selected && <section className="incident-detail">
+                  <div><h3>Notatka operatora</h3><span>{incident.id}</span></div>
+                  <textarea
+                    aria-label={`Notatka dla incydentu ${incident.id}`}
+                    onChange={(event) => setNoteDraft(event.target.value)}
+                    placeholder="Dodaj obserwacje, podjęte działania lub wynik weryfikacji…"
+                    rows={4}
+                    value={noteDraft}
+                  />
+                  <div className="note-actions">
+                    <span aria-live="polite">{noteDraft.trim() === (notes[incident.id] ?? "") ? (notes[incident.id] ? "Notatka zapisana" : "") : "Niezapisane zmiany"}</span>
+                    <button disabled={noteDraft.trim() === (notes[incident.id] ?? "")} onClick={saveIncidentNote}>Zapisz notatkę</button>
+                  </div>
+                </section>}
+              </div>;
             })}
           </section>
         )}

@@ -98,6 +98,8 @@ h3 { color: #f5f9ff; }
 .panel-note { color: #687f95; font-size: 11px; line-height: 1.55; }
 .side-stack { display: grid; gap: 14px; }
 .incident-card { padding: 19px; }
+.incident-clickable { cursor: pointer; transition: border-color .18s ease, transform .18s ease, box-shadow .18s ease; }
+.incident-clickable:hover, .incident-clickable:focus-visible { border-color: rgba(51,214,197,.45); outline: none; transform: translateY(-2px); }
 .incident-active { border-color: rgba(255,95,104,.35); background: linear-gradient(145deg, rgba(66,27,37,.58), rgba(17,28,42,.96)); box-shadow: 0 15px 40px rgba(0,0,0,.14); }
 .incident-selected { border-color: rgba(51,214,197,.8); background: linear-gradient(145deg, rgba(23,73,76,.58), rgba(17,28,42,.96)); box-shadow: inset 3px 0 var(--cyan), 0 0 0 2px rgba(51,214,197,.13), 0 16px 42px rgba(0,0,0,.2); }
 .incident-topline { display: flex; align-items: center; justify-content: space-between; }
@@ -119,13 +121,15 @@ h3 { color: #f5f9ff; }
 dt { color: #6b8298; font-size: 11px; } dd { margin: 0; color: #c8d7e6; font-size: 11px; font-weight: 600; }
 .recent-panel { margin-top: 14px; }
 .recent-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 17px; }
-.text-button { border: 0; color: var(--cyan); background: none; cursor: pointer; font-size: 11px; }
 .empty { padding: 32px; color: #6d8499; text-align: center; font-size: 12px; }
 
 .registry { padding: 0; overflow: hidden; }
 .registry > .panel-heading { padding: 22px; border-bottom: 1px solid var(--line); }
 .count-badge { min-width: 30px; padding: 6px; border-radius: 6px; color: var(--cyan); background: var(--cyan-soft); text-align: center; font-size: 11px; }
-.registry-row { display: grid; grid-template-columns: 200px 1fr 110px 190px; align-items: center; gap: 20px; padding: 17px 22px; border-bottom: 1px solid var(--line); }
+.registry-entry { border-bottom: 1px solid var(--line); }
+.registry-row { display: grid; grid-template-columns: 200px 1fr 110px 210px; align-items: center; gap: 20px; padding: 17px 22px; cursor: pointer; transition: background .18s ease; }
+.registry-row:hover, .registry-row:focus-visible { background: rgba(51,214,197,.035); outline: none; }
+.registry-row-selected { background: rgba(51,214,197,.07); box-shadow: inset 3px 0 var(--cyan); }
 .registry-row > div:first-child { display: grid; grid-template-columns: auto 1fr; gap: 5px 9px; align-items: center; }
 .registry-row small { grid-column: 1 / -1; color: #60798f; }
 .registry-description { display: grid; gap: 4px; }
@@ -135,8 +139,19 @@ dt { color: #6b8298; font-size: 11px; } dd { margin: 0; color: #c8d7e6; font-siz
 .status-potwierdzony { color: #9cbcff; background: rgba(87,132,255,.1); }
 .status-zamknięty { color: var(--cyan); background: var(--cyan-soft); }
 .row-actions { display: flex; gap: 7px; justify-content: flex-end; }
+.note-indicator { align-self: center; color: var(--cyan); font-size: 15px; }
 .row-actions button { padding: 7px 9px; border: 1px solid #2a4055; border-radius: 6px; color: #9cb0c4; background: #0b1826; cursor: pointer; font-size: 10px; }
 .row-actions button:disabled { opacity: .35; cursor: not-allowed; }
+.incident-detail { padding: 18px 22px 22px; border-top: 1px solid rgba(151,176,202,.08); background: rgba(5,15,25,.34); }
+.incident-detail > div:first-child { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.incident-detail h3 { margin: 0; font-size: 14px; }
+.incident-detail > div:first-child span { color: #668097; font-size: 10px; }
+.incident-detail textarea { width: 100%; margin-top: 13px; padding: 11px 12px; resize: vertical; border: 1px solid #2a4055; border-radius: 8px; outline: none; color: #dce8f5; background: #091725; font: 12px/1.5 "Segoe UI Variable", "Segoe UI", sans-serif; }
+.incident-detail textarea:focus { border-color: rgba(51,214,197,.65); box-shadow: 0 0 0 3px rgba(51,214,197,.09); }
+.note-actions { min-height: 32px; margin-top: 10px; display: flex; align-items: center; justify-content: flex-end; gap: 14px; }
+.note-actions span { color: #6f879d; font-size: 10px; }
+.note-actions button { padding: 8px 11px; border: 1px solid #44dece; border-radius: 7px; color: #06201f; background: var(--cyan); cursor: pointer; font-size: 10px; font-weight: 700; }
+.note-actions button:disabled { opacity: .4; cursor: not-allowed; }
 
 .model-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .model-card dl { margin-top: 22px; }
