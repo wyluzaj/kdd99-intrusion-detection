@@ -21,7 +21,6 @@ def _selection(size: int = 3) -> Selection:
     return Selection(
         mode=Mode.FULL_TEST,
         dataset=pd.DataFrame({"value": range(size)}),
-        seed=None,
         source_start=1,
         source_end=size,
     )

@@ -73,43 +73,6 @@ def build_scoring() -> dict[str, str | Callable]:
     return scoring
 
 
-def evaluate_pipeline(
-    model_name: str,
-    pipeline: BaseEstimator,
-    features: pd.DataFrame,
-    target: pd.Series,
-    *,
-    cross_validator: StratifiedKFold | None = None,
-    scoring: dict[str, str | Callable] | None = None,
-    n_jobs: int = 1,
-) -> pd.DataFrame:
-    """Oceń jeden pipeline i zwróć osobny wiersz dla każdego foldu."""
-    validator = cross_validator or build_cross_validator()
-    selected_scoring = scoring or build_scoring()
-    raw_results = cross_validate(
-        pipeline,
-        features,
-        target,
-        cv=validator,
-        scoring=selected_scoring,
-        n_jobs=n_jobs,
-        return_train_score=False,
-        error_score="raise",
-    )
-
-    fold_results = pd.DataFrame(
-        {
-            "model": model_name,
-            "fold": np.arange(1, validator.get_n_splits() + 1),
-            "fit_time": raw_results["fit_time"],
-            "score_time": raw_results["score_time"],
-        }
-    )
-    for metric_name in selected_scoring:
-        fold_results[metric_name] = raw_results[f"test_{metric_name}"]
-    return fold_results
-
-
 def summarize_results(fold_results: pd.DataFrame) -> pd.DataFrame:
     """Oblicz średnie, odchylenia i ranking modeli."""
     _validate_fold_results(fold_results)

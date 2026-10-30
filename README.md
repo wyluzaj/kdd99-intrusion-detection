@@ -101,10 +101,6 @@ Wyniki końcowego treningu Random Forest i testu na niezależnym zbiorze
 `corrected` opisano w
 [`docs/final-model-results.md`](docs/final-model-results.md).
 
-Opis archiwalnego prototypu Streamlit znajduje się w
-[`docs/application.md`](docs/application.md). Docelowym interfejsem projektu
-jest konsola React.
-
 Dokładne środowisko, manifesty i sposób odtworzenia końcowych eksperymentów
 opisano w [`docs/reproducibility.md`](docs/reproducibility.md).
 

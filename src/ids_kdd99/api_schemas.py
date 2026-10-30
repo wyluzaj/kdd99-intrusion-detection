@@ -126,7 +126,6 @@ class TestSelectionResponse(BaseModel):
     """Metadane umożliwiające odtworzenie wyboru danych."""
 
     mode: str
-    seed: int | None
     source_start: int | None
     source_end: int | None
 
@@ -137,7 +136,6 @@ class TestSessionCreateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     mode: TestMode
-    seed: Annotated[int | None, Field(ge=0, le=2_147_483_647)] = None
 
 
 class TestSessionResponse(BaseModel):
@@ -145,7 +143,6 @@ class TestSessionResponse(BaseModel):
 
     session_id: str
     mode: str
-    seed: int | None
     source_start: int | None
     source_end: int | None
     status: str
@@ -167,15 +164,9 @@ class TestSessionsResponse(BaseModel):
 
 
 class DemoBatch(BaseModel):
-    """Zagregowany wynik jednej partii symulowanego ruchu."""
+    """Ostatni rekord kolejnego kroku odtwarzania."""
 
-    time_seconds: int
     record_end: int
-    attack_share: float
-    attack_class: str | None
-    alarm_count: int
-    dominant_class_count: int
-    confidence: float | None
 
 
 class DemoPrediction(BaseModel):
@@ -200,6 +191,21 @@ class IncidentEvidenceResponse(BaseModel):
     mean_syn_error_rate: str
 
 
+class IncidentRecordResponse(BaseModel):
+    """Cechy pojedynczego rekordu należącego do incydentu."""
+
+    record_number: int
+    confidence: float | None
+    protocol: str
+    service: str
+    flag: str
+    duration: float
+    source_bytes: float
+    destination_bytes: float
+    connection_count: float
+    syn_error_rate: float
+
+
 class DemoIncident(BaseModel):
     """Incydent przeznaczony do przedstawienia operatorowi."""
 
@@ -209,12 +215,11 @@ class DemoIncident(BaseModel):
     start_record: int
     end_record: int
     close_record: int
-    start_seconds: int
-    end_seconds: int
     event_count: int
     confidence: str
     recommendation: str
     evidence: IncidentEvidenceResponse
+    records: list[IncidentRecordResponse]
 
 
 class ConfusionResponse(BaseModel):
@@ -241,7 +246,6 @@ class DemoResponse(BaseModel):
 
     test: TestSelectionResponse
     total_records: int
-    batch_size: int
     interval_ms: int
     batches: list[DemoBatch]
     predictions: list[DemoPrediction]

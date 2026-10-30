@@ -10,7 +10,6 @@ import numpy as np
 import pandas as pd
 
 from ids_kdd99.data import (
-    TARGET_COLUMN,
     apply_cleaning_plan,
     fit_cleaning_plan,
     load_kdd_dataset,
@@ -18,18 +17,13 @@ from ids_kdd99.data import (
 from ids_kdd99.inference import InferenceService
 from ids_kdd99.monitoring import (
     ThreatEpisode,
-    analyze_batch,
     build_detection_episodes,
     summarize_episode_evidence,
 )
 from ids_kdd99.preprocessing import split_features_and_target
 from ids_kdd99.streaming import build_confusion_table, summarize_stream
 from ids_kdd99.test_modes import (
-    DEFAULT_WINDOW_SEED,
-    SHORT_WINDOW_RECORD_COUNT,
-    TestMode,
     TestSelection,
-    select_test_dataset,
 )
 
 DEFAULT_TRAINING_PATH = Path("data/raw/kddcup.data_10_percent_corrected")
@@ -39,9 +33,6 @@ DATA_CACHE_VERSION = 2
 PREDICTION_CHUNK_SIZE = 1_000
 STREAM_BATCH_SIZE = 50
 STREAM_INTERVAL_SECONDS = 1
-SIMULATED_EVENTS_PER_SECOND = STREAM_BATCH_SIZE / STREAM_INTERVAL_SECONDS
-SCENARIO_RECORD_COUNT = SHORT_WINDOW_RECORD_COUNT
-
 RECOMMENDATIONS = {
     "DoS": "Sprawdź dostępność usługi i zastosuj ograniczenie natężenia ruchu.",
     "Probe": "Zweryfikuj skanowane usługi i poszukaj dalszej aktywności źródła.",
@@ -64,49 +55,6 @@ class ProgressCallback(Protocol):
         """Przekaż etap oraz liczbę sklasyfikowanych rekordów."""
 
 
-def prepare_demo_payload(
-    service: InferenceService,
-    training_path: str | Path = DEFAULT_TRAINING_PATH,
-    test_path: str | Path = DEFAULT_TEST_PATH,
-    data_cache_path: str | Path | None = DEFAULT_DATA_CACHE_PATH,
-) -> dict[str, Any]:
-    """Wykonaj predykcje i przygotuj scenariusz animowany przez frontend."""
-    dataset = load_monitoring_dataset(
-        training_path,
-        test_path,
-        data_cache_path=data_cache_path,
-    )
-    return prepare_selected_test_payload(
-        service,
-        TestSelection(
-            mode=TestMode.SHORT_WINDOW,
-            dataset=dataset,
-            seed=DEFAULT_WINDOW_SEED,
-            source_start=None,
-            source_end=None,
-        ),
-    )
-
-
-def prepare_test_payload(
-    service: InferenceService,
-    mode: TestMode,
-    seed: int = DEFAULT_WINDOW_SEED,
-    training_path: str | Path = DEFAULT_TRAINING_PATH,
-    test_path: str | Path = DEFAULT_TEST_PATH,
-    data_cache_path: str | Path | None = DEFAULT_DATA_CACHE_PATH,
-    progress_callback: ProgressCallback | None = None,
-) -> dict[str, Any]:
-    """Przygotuj analizę danych wybranych w jednym z dostępnych trybów."""
-    cleaned_test = load_cleaned_test_dataset(
-        training_path,
-        test_path,
-        data_cache_path=data_cache_path,
-    )
-    selection = select_test_dataset(cleaned_test, mode, seed)
-    return prepare_selected_test_payload(service, selection, progress_callback)
-
-
 def prepare_selected_test_payload(
     service: InferenceService,
     selection: TestSelection,
@@ -121,21 +69,10 @@ def prepare_selected_test_payload(
     if progress_callback is not None:
         progress_callback("aggregation", len(events), len(events))
 
-    batches: list[dict[str, object]] = []
-    for batch_number, start in enumerate(range(0, len(events), STREAM_BATCH_SIZE), 1):
-        batch = events.iloc[start : start + STREAM_BATCH_SIZE]
-        signal = analyze_batch(batch)
-        batches.append(
-            {
-                "time_seconds": batch_number * STREAM_INTERVAL_SECONDS,
-                "record_end": start + len(batch),
-                "attack_share": round(signal.attack_share * 100, 2),
-                "attack_class": signal.attack_class,
-                "alarm_count": signal.alarm_count,
-                "dominant_class_count": signal.dominant_class_count,
-                "confidence": signal.confidence,
-            }
-        )
+    batches = [
+        {"record_end": min(start + STREAM_BATCH_SIZE, len(events))}
+        for start in range(0, len(events), STREAM_BATCH_SIZE)
+    ]
 
     incidents = [
         _incident_payload(number, episode, close_record, events)
@@ -151,12 +88,10 @@ def prepare_selected_test_payload(
     return {
         "test": {
             "mode": selection.mode.value,
-            "seed": selection.seed,
             "source_start": selection.source_start,
             "source_end": selection.source_end,
         },
         "total_records": len(events),
-        "batch_size": STREAM_BATCH_SIZE,
         "interval_ms": STREAM_INTERVAL_SECONDS * 1000,
         "batches": batches,
         "predictions": [
@@ -185,20 +120,6 @@ def prepare_selected_test_payload(
             },
         },
     }
-
-
-def load_monitoring_dataset(
-    training_path: str | Path,
-    test_path: str | Path,
-    data_cache_path: str | Path | None = DEFAULT_DATA_CACHE_PATH,
-) -> pd.DataFrame:
-    """Oczyść test i zbuduj z niego powtarzalny scenariusz monitoringu."""
-    cleaned_test = load_cleaned_test_dataset(
-        training_path,
-        test_path,
-        data_cache_path=data_cache_path,
-    )
-    return select_test_dataset(cleaned_test, TestMode.SHORT_WINDOW).dataset
 
 
 def load_cleaned_test_dataset(
@@ -331,11 +252,7 @@ def _predict_demo_events(
             "src_bytes": dataset["src_bytes"].to_numpy(),
             "dst_bytes": dataset["dst_bytes"].to_numpy(),
             "count": dataset["count"].to_numpy(),
-            "srv_count": dataset["srv_count"].to_numpy(),
             "serror_rate": dataset["serror_rate"].to_numpy(),
-            "rerror_rate": dataset["rerror_rate"].to_numpy(),
-            "num_failed_logins": dataset["num_failed_logins"].to_numpy(),
-            "attack_type": dataset[TARGET_COLUMN].to_numpy(),
             "actual_class": actual_classes.to_numpy(),
             "predicted_class": predicted_classes,
             "confidence": confidence,
@@ -359,8 +276,6 @@ def _incident_payload(
         "start_record": episode.start_record,
         "end_record": episode.end_record,
         "close_record": close_record,
-        "start_seconds": int(episode.start_record / SIMULATED_EVENTS_PER_SECOND),
-        "end_seconds": int(episode.end_record / SIMULATED_EVENTS_PER_SECOND),
         "event_count": episode.event_count,
         "confidence": _format_confidence(episode.mean_confidence),
         "recommendation": RECOMMENDATIONS.get(
@@ -381,7 +296,36 @@ def _incident_payload(
             "mean_connection_count": _format_number(evidence.mean_connection_count),
             "mean_syn_error_rate": _format_percentage(evidence.mean_syn_error_rate),
         },
+        "records": _incident_records(events, episode),
     }
+
+
+def _incident_records(
+    events: pd.DataFrame,
+    episode: ThreatEpisode,
+) -> list[dict[str, object]]:
+    """Zwróć cechy rekordów incydentu bez etykiet zbioru testowego."""
+    selected = events.loc[
+        events["sequence_number"].between(episode.start_record, episode.end_record)
+        & (events["predicted_class"] == episode.attack_class)
+    ]
+    return [
+        {
+            "record_number": int(record["sequence_number"]),
+            "confidence": (
+                float(record["confidence"]) if pd.notna(record["confidence"]) else None
+            ),
+            "protocol": str(record["protocol_type"]),
+            "service": str(record["service"]),
+            "flag": str(record["flag"]),
+            "duration": float(record["duration"]),
+            "source_bytes": float(record["src_bytes"]),
+            "destination_bytes": float(record["dst_bytes"]),
+            "connection_count": float(record["count"]),
+            "syn_error_rate": float(record["serror_rate"]),
+        }
+        for record in selected.to_dict("records")
+    ]
 
 
 def _format_confidence(confidence: float | None) -> str:

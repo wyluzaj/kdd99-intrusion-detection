@@ -59,11 +59,10 @@ recall dla U2R, recall dla R2L, stabilność między foldami i czas predykcji.
 
 ## 7. Aplikacja
 
-Prototyp Streamlit odtwarza rekordy z `corrected` jako symulowany strumień
-i pozwala zweryfikować sposób prezentowania incydentów. Docelowa aplikacja
-będzie rozdzielona na backend FastAPI, frontend React oraz kontenery Docker.
-Backend udostępnia wersjonowane endpointy predykcji, natomiast frontend będzie
-odpowiadał za konsolę operatora. Aplikacja nie trenuje modelu ani nie
+Aplikacja odtwarza rekordy z `corrected` jako symulowany strumień i jest
+rozdzielona na backend FastAPI, frontend React oraz kontenery Docker. Backend
+udostępnia wersjonowane endpointy predykcji, natomiast frontend odpowiada za
+konsolę operatora. Aplikacja nie trenuje modelu ani nie
 przechwytuje prawdziwych pakietów sieciowych.
 
 ## 8. Dokumentacja i testy

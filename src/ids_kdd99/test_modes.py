@@ -2,30 +2,27 @@
 
 from dataclasses import dataclass
 from enum import StrEnum
-from random import Random
 
 import pandas as pd
 
 SHORT_WINDOW_RECORD_COUNT = 5_000
-RANDOM_WINDOW_RECORD_COUNT = 10_000
-DEFAULT_WINDOW_SEED = 42
+LONG_WINDOW_RECORD_COUNT = 10_000
 
 
 class TestMode(StrEnum):
     """Obsługiwane sposoby wyboru rekordów z oczyszczonego testu."""
 
     SHORT_WINDOW = "short_window"
-    RANDOM_WINDOW = "random_window"
+    LONG_WINDOW = "long_window"
     FULL_TEST = "full_test"
 
 
 @dataclass(frozen=True)
 class TestSelection:
-    """Wybrane dane wraz z informacją pozwalającą odtworzyć test."""
+    """Wybrane dane wraz z informacją o ich położeniu w zbiorze testowym."""
 
     mode: TestMode
     dataset: pd.DataFrame
-    seed: int | None
     source_start: int | None
     source_end: int | None
 
@@ -44,31 +41,19 @@ class TestModeDescription:
 def select_test_dataset(
     cleaned_test: pd.DataFrame,
     mode: TestMode,
-    seed: int = DEFAULT_WINDOW_SEED,
 ) -> TestSelection:
-    """Wybierz powtarzalny zestaw rekordów zgodnie z żądanym trybem."""
+    """Wybierz zestaw rekordów zgodnie z żądanym trybem."""
     if cleaned_test.empty:
         raise ValueError("Oczyszczony zbiór testowy jest pusty.")
 
     if mode is TestMode.SHORT_WINDOW:
-        return _select_random_window(
-            cleaned_test,
-            seed,
-            SHORT_WINDOW_RECORD_COUNT,
-            mode,
-        )
-    if mode is TestMode.RANDOM_WINDOW:
-        return _select_random_window(
-            cleaned_test,
-            seed,
-            RANDOM_WINDOW_RECORD_COUNT,
-            mode,
-        )
+        return _select_first_records(cleaned_test, SHORT_WINDOW_RECORD_COUNT, mode)
+    if mode is TestMode.LONG_WINDOW:
+        return _select_first_records(cleaned_test, LONG_WINDOW_RECORD_COUNT, mode)
     if mode is TestMode.FULL_TEST:
         return TestSelection(
             mode=mode,
             dataset=cleaned_test.reset_index(drop=True).copy(),
-            seed=None,
             source_start=1,
             source_end=len(cleaned_test),
         )
@@ -82,51 +67,59 @@ def describe_test_modes(total_test_records: int) -> tuple[TestModeDescription, .
     return (
         TestModeDescription(
             mode=TestMode.SHORT_WINDOW,
-            name="Krótka demonstracja",
-            description=(
-                "Losowy, spójny fragment 5000 rekordów bez zmiany ich kolejności."
-            ),
+            name="Krótka analiza",
+            description=_first_records_description(SHORT_WINDOW_RECORD_COUNT),
             record_count=SHORT_WINDOW_RECORD_COUNT,
             available=total_test_records >= SHORT_WINDOW_RECORD_COUNT,
         ),
         TestModeDescription(
-            mode=TestMode.RANDOM_WINDOW,
-            name="Losowe okno",
-            description=(
-                "Spójny fragment 10000 rekordów zachowujący naturalną kolejność."
-            ),
-            record_count=RANDOM_WINDOW_RECORD_COUNT,
-            available=total_test_records >= RANDOM_WINDOW_RECORD_COUNT,
+            mode=TestMode.LONG_WINDOW,
+            name="Rozszerzona analiza",
+            description=_first_records_description(LONG_WINDOW_RECORD_COUNT),
+            record_count=LONG_WINDOW_RECORD_COUNT,
+            available=total_test_records >= LONG_WINDOW_RECORD_COUNT,
         ),
         TestModeDescription(
             mode=TestMode.FULL_TEST,
             name="Pełna ocena",
-            description="Cały oczyszczony zbiór corrected w naturalnej kolejności.",
+            description=(
+                f"Wszystkie {_format_record_count(total_test_records)} rekordów "
+                "ze zbioru testowego."
+            ),
             record_count=total_test_records,
             available=total_test_records > 0,
         ),
     )
 
 
-def _select_random_window(
+def _first_records_description(record_count: int) -> str:
+    """Zbuduj opis trybu analizującego początek zbioru testowego."""
+    return (
+        f"Pierwsze {_format_record_count(record_count)} rekordów ze zbioru testowego."
+    )
+
+
+def _format_record_count(record_count: int) -> str:
+    """Zapisz liczbę tak samo jak frontend, z polskim separatorem tysięcy."""
+    if record_count < 10_000:
+        return str(record_count)
+    return f"{record_count:,}".replace(",", " ")
+
+
+def _select_first_records(
     cleaned_test: pd.DataFrame,
-    seed: int,
     record_count: int,
     mode: TestMode,
 ) -> TestSelection:
-    """Wylosuj spójne okno bez zmiany kolejności rekordów wewnątrz niego."""
+    """Wybierz początek zbioru bez zmiany kolejności rekordów."""
     if len(cleaned_test) < record_count:
         raise ValueError(
             f"Oczyszczony test nie zawiera {record_count} rekordów wymaganych "
-            "przez okno."
+            "przez ten tryb."
         )
-    maximum_start = len(cleaned_test) - record_count
-    start = Random(seed).randint(0, maximum_start)
-    end = start + record_count
     return TestSelection(
         mode=mode,
-        dataset=cleaned_test.iloc[start:end].reset_index(drop=True).copy(),
-        seed=seed,
-        source_start=start + 1,
-        source_end=end,
+        dataset=cleaned_test.iloc[:record_count].reset_index(drop=True).copy(),
+        source_start=1,
+        source_end=record_count,
     )

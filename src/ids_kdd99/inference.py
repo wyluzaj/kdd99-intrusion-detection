@@ -136,12 +136,6 @@ class InferenceService:
         return results
 
 
-def load_trusted_model(path: str | Path) -> BaseEstimator:
-    """Wczytaj i zwaliduj zaufany model dla starszej aplikacji demonstracyjnej."""
-    service = InferenceService.from_artifact(path)
-    return service._model  # noqa: SLF001
-
-
 def _validate_model(model: object) -> tuple[tuple[str, ...], tuple[str, ...]]:
     """Sprawdź interfejs, schemat cech i klasy artefaktu modelu."""
     for method_name in ("predict", "predict_proba"):

@@ -17,9 +17,6 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-legacy-dashboard = [
-    "streamlit>=1.65",
-]
 dev = [
     "httpx2>=2.16",
     "pytest>=8.3",

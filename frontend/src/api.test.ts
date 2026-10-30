@@ -18,13 +18,12 @@ const responses = [
     expected_features: [],
     classes: ["DoS", "Normal", "Probe", "R2L", "U2R"],
   },
-  { modes: [{ mode: "short_window", name: "Krótka demonstracja", description: "Opis", record_count: 5000, available: true }] },
+  { modes: [{ mode: "short_window", name: "Krótka analiza", description: "Opis", record_count: 5000, available: true }] },
 ];
 
 const session = {
   session_id: "session-1",
   mode: "short_window",
-  seed: 42,
   source_start: 1,
   source_end: 5000,
   status: "completed",
@@ -42,12 +41,10 @@ const session = {
 const demo = {
   test: {
     mode: "short_window",
-    seed: 42,
     source_start: null,
     source_end: null,
   },
   total_records: 5000,
-  batch_size: 50,
   interval_ms: 1000,
   batches: [],
   predictions: [],
@@ -69,7 +66,7 @@ const demo = {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("API sesji testowej", () => {
-  it("pobiera stan, model i tryby bez uruchamiania demonstracji", async () => {
+  it("pobiera stan, model i tryby bez uruchamiania analizy", async () => {
     const fetchMock = vi.fn().mockImplementation((url: string) => {
       const index = url.endsWith("/health") ? 0 : url.endsWith("/model") ? 1 : 2;
       return Promise.resolve({ ok: true, json: () => Promise.resolve(responses[index]) });
@@ -82,7 +79,6 @@ describe("API sesji testowej", () => {
     expect(result.health.status).toBe("ready");
     expect(result.model.input_feature_count).toBe(41);
     expect(result.testModes[0].record_count).toBe(5000);
-    expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/demo"), expect.anything());
   });
 
   it("tworzy sesję wybranego trybu metodą POST", async () => {

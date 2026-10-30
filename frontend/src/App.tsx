@@ -1,142 +1,66 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import {
   createTestSession,
   getTestSession,
   getTestSessionResult,
   loadApplication,
 } from "./api";
+import { AnalysisIcon, IncidentsIcon, ModelIcon, MonitoringIcon } from "./components/Icons";
+import { Sidebar } from "./components/Sidebar";
+import type { Theme } from "./components/Sidebar";
+import { Toast } from "./components/Toast";
 import {
   buildIncidentSnapshot,
+  filterIncidents,
+  findPredictionIncident,
+  formatDuration,
+  incidentsToCsv,
   isScenarioComplete,
-  selectRecentIncidents,
+  noteChangeMessage,
+  number,
+  orderIncidents,
+  playbackDelay,
+  PLAYBACK_SPEEDS,
+  remainingSeconds,
 } from "./dashboard";
-import { PredictionTimeline } from "./PredictionTimeline";
+import type { IncidentFilters, IncidentSort, PlaybackSpeed } from "./dashboard";
 import type {
   ApplicationData,
   DashboardData,
-  DemoIncident,
   DemoPrediction,
   IncidentStatus,
   TestMode,
   TestSession,
 } from "./types";
+import { IncidentsView } from "./views/IncidentsView";
+import type { RegistryTab } from "./views/IncidentsView";
+import { ModelView } from "./views/ModelView";
+import { MonitoringView } from "./views/MonitoringView";
+import { TestLauncher } from "./views/TestLauncher";
 
 type View = "tests" | "monitoring" | "incidents" | "model";
 
-const number = new Intl.NumberFormat("pl-PL");
-const TARGET_PLAYBACK_DURATION_MS = 90_000;
-
-function Metric({ label, value, detail, tone = "neutral" }: {
-  label: string;
-  value: string;
-  detail: string;
-  tone?: "neutral" | "danger" | "good";
-}) {
-  return (
-    <article className={`metric metric-${tone}`}>
-      <div className="metric-label">{label}</div>
-      <strong>{value}</strong>
-      <span>{detail}</span>
-    </article>
-  );
-}
-
-function IncidentCard({
-  incident,
-  active,
-  selected,
-}: {
-  incident: DemoIncident;
-  active?: boolean;
-  selected?: boolean;
-}) {
-  return (
-    <article
-      aria-current={selected ? "true" : undefined}
-      className={`incident-card ${active ? "incident-active" : ""} ${selected ? "incident-selected" : ""}`}
-    >
-      <div className="incident-topline">
-        <span className={`class-pill class-${incident.attack_class.toLowerCase()}`}>{incident.attack_class}</span>
-        {selected && <span className="selected-label">WYBRANY</span>}
-        <span className="incident-id">{incident.id}</span>
-      </div>
-      <h3>{active ? "Aktywne zagrożenie" : `Wykrycie ${incident.attack_class}`}</h3>
-      <p>{incident.recommendation}</p>
-      <div className="incident-stats">
-        <span><b>{incident.event_count}</b> zdarzeń</span>
-        <span><b>{incident.confidence}</b> pewności</span>
-        <span><b>{incident.evidence.service}</b> usługa</span>
-      </div>
-    </article>
-  );
-}
-
-const stageLabels: Record<string, string> = {
-  queued: "Oczekiwanie na rozpoczęcie",
-  preparing: "Przygotowywanie danych",
-  prediction: "Klasyfikowanie rekordów",
-  aggregation: "Budowanie incydentów i podsumowania",
-  completed: "Analiza gotowa",
-  failed: "Analiza nie powiodła się",
+const ALL_INCIDENTS: IncidentFilters = { type: "all", status: "all" };
+const TOAST_DURATION_MS = 3000;
+const viewTitles: Record<View, string> = {
+  tests: "Nowa analiza",
+  monitoring: "Monitoring",
+  incidents: "Rejestr incydentów",
+  model: "Model i wyniki",
 };
 
-function TestLauncher({
-  application,
-  session,
-  starting,
-  onStart,
-}: {
-  application: ApplicationData;
-  session: TestSession | null;
-  starting: boolean;
-  onStart: (mode: TestMode) => void;
+function NavButton({ active, icon, label, badge, onClick }: {
+  active: boolean;
+  icon: ReactNode;
+  label: string;
+  badge?: number;
+  onClick?: () => void;
 }) {
   return (
-    <section className="test-launcher">
-      <div className="test-intro">
-        <p className="eyebrow">DEMONSTRACJA SYSTEMU IDS</p>
-        <h2>Wybierz zakres ruchu do analizy</h2>
-        <p>
-          Każdy wariant wykorzystuje rzeczywiste rekordy ze zbioru testowego KDD99.
-          Po przygotowaniu wyników aplikacja automatycznie uruchomi monitoring.
-        </p>
-      </div>
-      <div className="test-mode-grid">
-        {application.testModes.map((item) => (
-          <article className="test-mode-card" key={item.mode}>
-            <div>
-              <span className="record-count">{number.format(item.record_count)} rekordów</span>
-              <h3>{item.name}</h3>
-              <p>{item.description}</p>
-            </div>
-            <button
-              className="button-primary"
-              disabled={starting || !item.available}
-              onClick={() => onStart(item.mode)}
-            >
-              {item.available ? "Uruchom analizę" : "Tryb niedostępny"}
-            </button>
-          </article>
-        ))}
-      </div>
-      {session && starting && (
-        <article className="session-progress" aria-live="polite">
-          <div className="panel-heading">
-            <div>
-              <p className="eyebrow">PRZYGOTOWANIE MONITORINGU</p>
-              <h2>{stageLabels[session.stage] ?? session.stage}</h2>
-            </div>
-            <strong>{session.progress_percent.toFixed(0)}%</strong>
-          </div>
-          <div className="progress-track">
-            <span style={{ width: `${session.progress_percent}%` }} />
-          </div>
-          <p>
-            Przeanalizowano {number.format(session.processed_records)} z {number.format(session.total_records)} rekordów.
-          </p>
-        </article>
-      )}
-    </section>
+    <button className={active ? "active" : ""} onClick={onClick} title={label}>
+      {icon} {label} {badge !== undefined && <em>{number.format(badge)}</em>}
+    </button>
   );
 }
 
@@ -148,9 +72,28 @@ function App() {
   const [starting, setStarting] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [running, setRunning] = useState(true);
+  const [speed, setSpeed] = useState<PlaybackSpeed>(1);
+  const nextTickAt = useRef(0);
   const [view, setView] = useState<View>("tests");
   const [statuses, setStatuses] = useState<Record<string, IncidentStatus>>({});
   const [selectedIncidentId, setSelectedIncidentId] = useState<string | null>(null);
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [openIncidentId, setOpenIncidentId] = useState<string | null>(null);
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [noteDraft, setNoteDraft] = useState("");
+  const [toast, setToast] = useState<{ id: number; message: string } | null>(null);
+  const [scrollTarget, setScrollTarget] = useState<{ id: string | null } | null>(null);
+  const [incidentSort, setIncidentSort] = useState<IncidentSort>("newest");
+  const [incidentFilters, setIncidentFilters] = useState<IncidentFilters>(ALL_INCIDENTS);
+  const [registryTab, setRegistryTab] = useState<RegistryTab>("all");
+  const [theme, setTheme] = useState<Theme>(() => {
+    const saved = window.localStorage.getItem("xnetwork-theme");
+    if (saved === "dark" || saved === "light") return saved;
+    return window.matchMedia?.("(prefers-color-scheme: light)").matches ? "light" : "dark";
+  });
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(
+    () => window.localStorage.getItem("xnetwork-sidebar") === "collapsed",
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -166,21 +109,34 @@ function App() {
     return () => { cancelled = true; };
   }, []);
 
+  // Motyw musi być ustawiony przed rysowaniem wykresu, który odczytuje kolory z CSS.
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    window.localStorage.setItem("xnetwork-theme", theme);
+  }, [theme]);
+
+  useEffect(() => {
+    window.localStorage.setItem("xnetwork-sidebar", sidebarCollapsed ? "collapsed" : "expanded");
+  }, [sidebarCollapsed]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), TOAST_DURATION_MS);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
   useEffect(() => {
     if (!data || !running || currentIndex >= data.demo.batches.length - 1) return;
-    const playbackInterval = Math.max(
-      40,
-      Math.min(
-        data.demo.interval_ms,
-        TARGET_PLAYBACK_DURATION_MS / data.demo.batches.length,
-      ),
-    );
+    const delay = playbackDelay(data.demo.interval_ms, speed);
+    const now = performance.now();
+    // Termin kolejnej partii nie zależy od czasu renderowania poprzedniej.
+    nextTickAt.current = Math.max(nextTickAt.current, now - delay) + delay;
     const timer = window.setTimeout(
       () => setCurrentIndex((index) => index + 1),
-      playbackInterval,
+      nextTickAt.current - now,
     );
     return () => window.clearTimeout(timer);
-  }, [currentIndex, data, running]);
+  }, [currentIndex, data, running, speed]);
 
   const current = data?.demo.batches[currentIndex];
   const completed = isScenarioComplete(
@@ -195,33 +151,96 @@ function App() {
         buildIncidentSnapshot(item, data.demo.predictions, current.record_end),
       );
   }, [current, data]);
-  const activeIncident = visibleIncidents.find(
-    (item) => current && item.start_record <= current.record_end && item.close_record > current.record_end,
+  const filteredIncidents = useMemo(
+    () => filterIncidents(visibleIncidents, incidentFilters, statuses),
+    [incidentFilters, statuses, visibleIncidents],
   );
-  const recentIncidents = useMemo(
-    () => selectRecentIncidents(visibleIncidents, selectedIncidentId),
-    [selectedIncidentId, visibleIncidents],
+  const notedIncidents = useMemo(
+    () => filteredIncidents.filter((item) => notes[item.id]),
+    [filteredIncidents, notes],
   );
-  const progress = data && current ? (current.record_end / data.demo.total_records) * 100 : 0;
+  const registryIncidents = useMemo(
+    () => orderIncidents(registryTab === "notes" ? notedIncidents : filteredIncidents, openIncidentId, incidentSort),
+    [filteredIncidents, incidentSort, notedIncidents, openIncidentId, registryTab],
+  );
+
+  function notify(message: string) {
+    setToast({ id: Date.now(), message });
+  }
+
+  function notesWithDraft() {
+    if (!openIncidentId) return notes;
+    const text = noteDraft.trim();
+    const next = { ...notes };
+    if (text) next[openIncidentId] = text;
+    else delete next[openIncidentId];
+    return next;
+  }
+
+  function saveDraft() {
+    const saved = notesWithDraft();
+    if (openIncidentId) {
+      const message = noteChangeMessage(notes[openIncidentId], saved[openIncidentId]);
+      if (message) notify(message);
+    }
+    setNotes(saved);
+    return saved;
+  }
+
+  function closeNote() {
+    if (!openIncidentId) return;
+    const saved = saveDraft();
+    setNoteDraft(saved[openIncidentId] ?? "");
+    setNoteOpen(false);
+  }
+
+  function closeIncident() {
+    if (!openIncidentId) return;
+    saveDraft();
+    setScrollTarget({ id: null });
+    setOpenIncidentId(null);
+    setNoteOpen(false);
+    setNoteDraft("");
+  }
+
+  useEffect(() => {
+    if (openIncidentId && !registryIncidents.some((item) => item.id === openIncidentId)) closeIncident();
+  });
+
+  function clearIncidentState() {
+    setStatuses({});
+    setSelectedIncidentId(null);
+    setNotes({});
+    setOpenIncidentId(null);
+    setNoteOpen(false);
+    setNoteDraft("");
+    setScrollTarget(null);
+    setIncidentFilters(ALL_INCIDENTS);
+    setRegistryTab("all");
+  }
 
   function reset() {
     setCurrentIndex(0);
-    setStatuses({});
-    setSelectedIncidentId(null);
+    clearIncidentState();
     setRunning(true);
     setView("monitoring");
   }
 
+  function skipToEnd() {
+    if (data) setCurrentIndex(data.demo.batches.length - 1);
+  }
+
   function setIncidentStatus(id: string, status: IncidentStatus) {
     setStatuses((currentStatuses) => ({ ...currentStatuses, [id]: status }));
+    notify(`Incydent ${id}: ${status.toLowerCase()}`);
   }
 
   async function startTest(mode: TestMode) {
     if (!application || starting) return;
     setStarting(true);
     setError(null);
-    setStatuses({});
-    setSelectedIncidentId(null);
+    clearIncidentState();
+    setSpeed(1);
     try {
       let currentSession = await createTestSession(mode);
       setSession(currentSession);
@@ -246,23 +265,56 @@ function App() {
   }
 
   function selectPrediction(prediction: DemoPrediction) {
-    if (prediction.predicted_class === "Normal") {
-      setSelectedIncidentId(null);
-      return;
-    }
-    const incident = data?.demo.incidents.find(
-      (item) =>
-        item.attack_class === prediction.predicted_class &&
-        item.start_record <= prediction.record_number &&
-        item.end_record >= prediction.record_number,
-    );
+    const incident = findPredictionIncident(data?.demo.incidents ?? [], prediction);
     setSelectedIncidentId(incident?.id ?? null);
   }
+
+  function openIncident(incidentId: string) {
+    if (incidentId !== openIncidentId) {
+      const saved = saveDraft();
+      setOpenIncidentId(incidentId);
+      setNoteOpen(true);
+      setNoteDraft(saved[incidentId] ?? "");
+    }
+    if (!registryIncidents.some((item) => item.id === incidentId)) {
+      setIncidentFilters(ALL_INCIDENTS);
+      setRegistryTab("all");
+    }
+    setSelectedIncidentId(incidentId);
+    setScrollTarget({ id: incidentId });
+    setView("incidents");
+  }
+
+  function toggleIncident(incidentId: string) {
+    if (incidentId === openIncidentId) closeIncident();
+    else openIncident(incidentId);
+  }
+
+  function showView(next: View) {
+    saveDraft();
+    setView(next);
+  }
+
+  function exportIncidents() {
+    if (!data) return;
+    const csv = incidentsToCsv(visibleIncidents, statuses, notesWithDraft());
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `xnetwork-incydenty-${data.demo.test.mode}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    notify("Zapisano plik CSV z incydentami");
+  }
+
+  const toggleTheme = () => setTheme((value) => value === "dark" ? "light" : "dark");
+  const toggleSidebar = () => setSidebarCollapsed((value) => !value);
+  const shellClass = `app-shell ${sidebarCollapsed ? "sidebar-collapsed" : ""}`;
 
   if (error) {
     return (
       <main className="state-screen">
-        <div className="brand-mark">S</div>
+        <div className="brand-mark">X</div>
         <h1>Nie udało się połączyć z backendem</h1>
         <p>{error}</p>
         <code>docker compose up --build</code>
@@ -274,9 +326,9 @@ function App() {
   if (!application) {
     return (
       <main className="state-screen">
-        <div className="brand-mark pulse">S</div>
+        <div className="brand-mark pulse">X</div>
         <h1>Łączenie z aplikacją</h1>
-        <p>Sprawdzanie dostępności modelu i wariantów demonstracji.</p>
+        <p>Sprawdzanie modelu i dostępnych zakresów analizy.</p>
         <div className="loader"><span /></div>
       </main>
     );
@@ -284,139 +336,109 @@ function App() {
 
   if (!data || !current) {
     return (
-      <div className="app-shell">
-        <aside className="sidebar">
-          <div className="brand"><div className="brand-mark">S</div><div><b>Sentinel</b><span>KDD99 IDS</span></div></div>
-          <nav><button className="active"><span>▷</span> Test</button></nav>
-          <div className="sidebar-footer"><span className="online-dot" /><div><b>Model gotowy</b><small>wersja {application.model.model_version}</small></div></div>
-        </aside>
+      <div className={shellClass}>
+        <Sidebar collapsed={sidebarCollapsed} onToggleCollapsed={toggleSidebar} onToggleTheme={toggleTheme} theme={theme}>
+          <NavButton active icon={<AnalysisIcon />} label="Analiza" />
+        </Sidebar>
         <main className="content">
-          <header className="topbar"><div><p className="eyebrow">LABORATORYJNE CENTRUM OPERACYJNE</p><h1>Uruchom demonstrację</h1></div></header>
+          <header className="topbar"><h1>{viewTitles.tests}</h1></header>
           <TestLauncher application={application} session={session} starting={starting} onStart={startTest} />
         </main>
       </div>
     );
   }
 
+  const remaining = remainingSeconds(data.demo.batches.length, currentIndex, data.demo.interval_ms, speed);
+
   return (
-    <div className="app-shell">
-      <aside className="sidebar">
-        <div className="brand"><div className="brand-mark">S</div><div><b>Sentinel</b><span>KDD99 IDS</span></div></div>
-        <nav>
-          <button className={view === "tests" ? "active" : ""} onClick={() => setView("tests")}><span>▷</span> Test</button>
-          <button className={view === "monitoring" ? "active" : ""} onClick={() => setView("monitoring")}><span>◉</span> Monitoring</button>
-          <button className={view === "incidents" ? "active" : ""} onClick={() => setView("incidents")}><span>◇</span> Incydenty <em>{visibleIncidents.length}</em></button>
-          <button className={view === "model" ? "active" : ""} onClick={() => setView("model")}><span>⌁</span> Model i jakość</button>
-        </nav>
-        <div className="sidebar-footer">
-          <span className="online-dot" />
-          <div><b>Backend online</b><small>model {data.model.model_version}</small></div>
-        </div>
-      </aside>
+    <div className={shellClass}>
+      <Sidebar collapsed={sidebarCollapsed} onToggleCollapsed={toggleSidebar} onToggleTheme={toggleTheme} theme={theme}>
+        <NavButton active={view === "tests"} icon={<AnalysisIcon />} label="Analiza" onClick={() => showView("tests")} />
+        <NavButton active={view === "monitoring"} icon={<MonitoringIcon />} label="Monitoring" onClick={() => showView("monitoring")} />
+        <NavButton active={view === "incidents"} badge={visibleIncidents.length} icon={<IncidentsIcon />} label="Incydenty" onClick={() => showView("incidents")} />
+        <NavButton active={view === "model"} icon={<ModelIcon />} label="Model i wyniki" onClick={() => showView("model")} />
+      </Sidebar>
 
       <main className="content">
         <header className="topbar">
-          <div><p className="eyebrow">LABORATORYJNE CENTRUM OPERACYJNE</p><h1>{view === "tests" ? "Uruchom demonstrację" : view === "monitoring" ? "Monitoring sieci" : view === "incidents" ? "Rejestr incydentów" : "Model i jakość detekcji"}</h1></div>
+          <h1>{viewTitles[view]}</h1>
           {view !== "tests" && <div className="controls">
+            <div aria-label="Prędkość odtwarzania" className="speed-control" role="group">
+              {PLAYBACK_SPEEDS.map((value) => (
+                <button
+                  aria-pressed={speed === value}
+                  disabled={completed}
+                  key={value}
+                  onClick={() => setSpeed(value)}
+                  title={`${number.format(50 * value)} rekordów na sekundę`}
+                  type="button"
+                >
+                  {value}×
+                </button>
+              ))}
+            </div>
             <button className="button-secondary" disabled={completed} onClick={() => setRunning((value) => !value)}>{completed ? "Zakończono" : running ? "Wstrzymaj" : "Wznów"}</button>
-            <button className="button-primary" onClick={reset}>Uruchom od nowa</button>
+            <button className="button-secondary" disabled={completed} onClick={skipToEnd}>Przejdź do końca</button>
+            <button className="button-primary" onClick={reset}>Od początku</button>
           </div>}
         </header>
 
-        {view !== "tests" && <><div className="progress-track"><span style={{ width: `${progress}%` }} /></div>
-        <div className="run-caption"><span>Rekord {number.format(current.record_end)} z {number.format(data.demo.total_records)}</span><span>{completed ? "Scenariusz zakończony" : running ? "Analiza trwa" : "Symulacja wstrzymana"} · {current.time_seconds} s</span></div></>}
+        {view !== "tests" && view !== "monitoring" && <>
+          <div className="progress-track"><span style={{ width: `${(current.record_end / data.demo.total_records) * 100}%` }} /></div>
+          <div className="run-caption">
+            <span>Rekord {number.format(current.record_end)} z {number.format(data.demo.total_records)}</span>
+            <span>{completed ? "Analiza zakończona" : running ? `Pozostało około ${formatDuration(remaining)}` : "Analiza wstrzymana"}</span>
+          </div>
+        </>}
 
         {view === "tests" && <TestLauncher application={application} session={session} starting={starting} onStart={startTest} />}
 
         {view === "monitoring" && (
-          <>
-            <section className="metrics-grid">
-              <Metric label="Przetworzone rekordy" value={number.format(current.record_end)} detail={`${progress.toFixed(0)}% scenariusza`} />
-              <Metric label="Wykrycia w ostatniej partii" value={number.format(current.alarm_count)} detail={`${current.attack_share.toFixed(0)}% z ${data.demo.batch_size} rekordów`} tone={current.alarm_count ? "danger" : "good"} />
-              <Metric label="Otwarte incydenty" value={activeIncident ? "1" : "0"} detail={activeIncident ? `${activeIncident.attack_class} wymaga uwagi` : "brak aktywnych zagrożeń"} tone={activeIncident ? "danger" : "good"} />
-              <Metric label="Dominująca klasa wykryć" value={current.attack_class ?? "Normal"} detail={current.confidence ? `${(current.confidence * 100).toFixed(1)}% średniej pewności` : "brak wykryć w ostatniej partii"} tone={current.attack_class ? "danger" : "good"} />
-            </section>
-
-            <section className="monitor-grid">
-              <div className="panel chart-panel">
-                <div className="panel-heading"><div><p className="eyebrow">TELEMETRIA</p><h2>Klasyfikacja kolejnych rekordów</h2></div></div>
-                <PredictionTimeline
-                  predictions={data.demo.predictions}
-                  currentRecord={current.record_end}
-                  onSelectPrediction={selectPrediction}
-                />
-                <p className="panel-note">Linia schodkowa pokazuje indywidualne decyzje klasyfikatora. Pionowy skok oznacza zmianę klasy, a wyróżnione markery wskazują wykrycia ataków.</p>
-              </div>
-              <div className="side-stack">
-                {activeIncident ? <IncidentCard incident={activeIncident} active /> : (
-                  <article className="all-clear"><span>✓</span><h3>Brak aktywnego incydentu</h3><p>Ostatnie rekordy nie zawierają trwającej serii wykryć.</p></article>
-                )}
-                <article className="panel evidence-panel">
-                  <p className="eyebrow">BIEŻĄCA PARTIA</p>
-                  <dl><div><dt>Zakres</dt><dd>{number.format(Math.max(1, current.record_end - data.demo.batch_size + 1))}–{number.format(current.record_end)}</dd></div><div><dt>Alarmy</dt><dd>{current.alarm_count}</dd></div><div><dt>Klasa</dt><dd>{current.attack_class ?? "—"}</dd></div><div><dt>Czas</dt><dd>{current.time_seconds} s</dd></div></dl>
-                </article>
-              </div>
-            </section>
-
-            <section className="panel recent-panel">
-              <div className="panel-heading"><div><p className="eyebrow">HISTORIA</p><h2>Ostatnie wykrycia</h2></div><button className="text-button" onClick={() => setView("incidents")}>Pokaż rejestr →</button></div>
-              {visibleIncidents.length ? <div className="recent-list">{recentIncidents.map((incident) => <IncidentCard key={incident.id} incident={incident} selected={incident.id === selectedIncidentId} />)}</div> : <p className="empty">Pierwsze wykrycie pojawi się po sklasyfikowaniu rekordu jako atak.</p>}
-            </section>
-          </>
+          <MonitoringView
+            completed={completed}
+            currentRecord={current.record_end}
+            demo={data.demo}
+            incidents={visibleIncidents}
+            onOpenIncident={openIncident}
+            onSelectPrediction={selectPrediction}
+            remaining={remaining}
+            selectedIncidentId={selectedIncidentId}
+            statuses={statuses}
+            theme={theme}
+          />
         )}
 
         {view === "incidents" && (
-          <section className="panel registry">
-            <div className="panel-heading"><div><p className="eyebrow">KOLEJKA OPERATORA</p><h2>Incydenty wykryte do tej chwili</h2></div><span className="count-badge">{visibleIncidents.length}</span></div>
-            {visibleIncidents.length === 0 ? <p className="empty">Monitoring nie wykrył jeszcze żadnego incydentu.</p> : visibleIncidents.slice().reverse().map((incident) => {
-              const status = statuses[incident.id] ?? "Nowy";
-              return <article className="registry-row" key={incident.id}>
-                <div><span className={`class-pill class-${incident.attack_class.toLowerCase()}`}>{incident.attack_class}</span><b>{incident.id}</b><small>rekordy {number.format(incident.start_record)}–{number.format(incident.end_record)}</small></div>
-                <div className="registry-description"><b>{incident.priority} priorytet · {incident.event_count} zdarzeń</b><span>{incident.recommendation}</span></div>
-                <span className={`status status-${status.toLowerCase()}`}>{status}</span>
-                <div className="row-actions">
-                  <button disabled={status !== "Nowy"} onClick={() => setIncidentStatus(incident.id, "Potwierdzony")}>Potwierdź</button>
-                  <button disabled={status === "Zamknięty" || current.record_end < incident.close_record} onClick={() => setIncidentStatus(incident.id, "Zamknięty")}>Zamknij</button>
-                </div>
-              </article>;
-            })}
-          </section>
+          <IncidentsView
+            counts={{ all: filteredIncidents.length, notes: notedIncidents.length }}
+            currentRecord={current.record_end}
+            filters={incidentFilters}
+            incidents={registryIncidents}
+            noteDraft={noteDraft}
+            notes={notes}
+            noteOpen={noteOpen}
+            onCloseNote={closeNote}
+            onDraftChange={setNoteDraft}
+            onExport={exportIncidents}
+            onFiltersChange={setIncidentFilters}
+            onOpenNote={() => setNoteOpen(true)}
+            onSaveNote={saveDraft}
+            onScrollHandled={() => setScrollTarget(null)}
+            onSortChange={setIncidentSort}
+            onStatusChange={setIncidentStatus}
+            onTabChange={setRegistryTab}
+            onToggleIncident={toggleIncident}
+            openIncidentId={openIncidentId}
+            scrollTarget={scrollTarget}
+            sort={incidentSort}
+            statuses={statuses}
+            tab={registryTab}
+          />
         )}
 
-        {view === "model" && (
-          <div className="model-grid">
-            <section className="panel model-card">
-              <p className="eyebrow">AKTYWNY ARTEFAKT</p><h2>Random Forest pipeline</h2>
-              <dl><div><dt>Wersja modelu</dt><dd>{data.model.model_version}</dd></div><div><dt>scikit-learn</dt><dd>{data.model.sklearn_version}</dd></div><div><dt>Wejście API</dt><dd>{data.model.input_feature_count} cech</dd></div><div><dt>Cechy modelu</dt><dd>{data.model.model_feature_count} cech</dd></div></dl>
-              <div className="hash"><span>SHA-256</span><code>{data.model.artifact_sha256}</code></div>
-            </section>
-            {completed ? (
-              <>
-                <section className="panel quality-card">
-                  <p className="eyebrow">SCENARIUSZ DEMONSTRACYJNY</p><h2>Jakość klasyfikacji</h2>
-                  <div className="quality-number">{(data.demo.evaluation.accuracy * 100).toFixed(2)}<span>%</span></div><p>accuracy na {number.format(data.demo.evaluation.processed)} rekordach scenariusza</p>
-                  <div className="quality-errors"><span><b>{data.demo.evaluation.false_alarms}</b> fałszywe alarmy</span><span><b>{data.demo.evaluation.missed_attacks}</b> pominięte ataki</span></div>
-                  <p className="panel-note">To wynik demonstracji. Oficjalne wyniki całego zbioru testowego są zapisane oddzielnie w raporcie eksperymentu.</p>
-                </section>
-                <section className="panel class-card">
-                  <p className="eyebrow">ROZKŁAD PREDYKCJI</p><h2>Klasy ruchu</h2>
-                  <div className="class-bars">{data.model.classes.map((label) => {
-                    const value = data.demo.evaluation.class_counts[label] ?? 0;
-                    const max = Math.max(...Object.values(data.demo.evaluation.class_counts));
-                    return <div key={label}><span>{label}</span><div><i style={{ width: `${(value / max) * 100}%` }} /></div><b>{number.format(value)}</b></div>;
-                  })}</div>
-                </section>
-              </>
-            ) : (
-              <section className="panel quality-card">
-                <p className="eyebrow">SCENARIUSZ DEMONSTRACYJNY</p><h2>Ocena po zakończeniu</h2>
-                <p>Wyniki jakości i rozkład predykcji pojawią się po przetworzeniu wszystkich rekordów.</p>
-                <p className="panel-note">Zapobiega to ujawnianiu rezultatu symulacji przed jej zakończeniem.</p>
-              </section>
-            )}
-          </div>
-        )}
+        {view === "model" && <ModelView completed={completed} data={data} testModes={application.testModes} />}
       </main>
+      <Toast toast={toast} />
     </div>
   );
 }

@@ -54,7 +54,6 @@ class SessionSnapshot:
 
     session_id: str
     mode: str
-    seed: int | None
     source_start: int | None
     source_end: int | None
     status: SessionStatus
@@ -75,7 +74,6 @@ class _SessionState:
 
     session_id: str
     mode: str
-    seed: int | None
     source_start: int | None
     source_end: int | None
     status: SessionStatus
@@ -121,7 +119,6 @@ class AnalysisSessionManager:
             state = _SessionState(
                 session_id=session_id,
                 mode=selection.mode.value,
-                seed=selection.seed,
                 source_start=selection.source_start,
                 source_end=selection.source_end,
                 status=SessionStatus.QUEUED,
@@ -240,7 +237,6 @@ def _snapshot(state: _SessionState) -> SessionSnapshot:
     return SessionSnapshot(
         session_id=state.session_id,
         mode=state.mode,
-        seed=state.seed,
         source_start=state.source_start,
         source_end=state.source_end,
         status=state.status,

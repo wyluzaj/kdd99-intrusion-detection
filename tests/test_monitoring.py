@@ -5,64 +5,9 @@ import pytest
 
 from ids_kdd99.monitoring import (
     ThreatEpisode,
-    analyze_batch,
     build_detection_episodes,
-    build_threat_timeline,
     summarize_episode_evidence,
 )
-
-
-def test_summarizes_dominant_attack_without_detection_threshold() -> None:
-    """Partia służy wyłącznie do podsumowania indywidualnych wykryć."""
-    events = pd.DataFrame(
-        {
-            "predicted_class": ["Normal", "DoS", "DoS", "Probe"],
-            "confidence": [0.9, 0.8, 1.0, 0.7],
-        }
-    )
-
-    signal = analyze_batch(events)
-
-    assert signal.attack_class == "DoS"
-    assert signal.attack_share == 0.75
-    assert signal.alarm_count == 3
-    assert signal.dominant_class_count == 2
-    assert signal.confidence == pytest.approx(0.9)
-
-
-def test_preserves_single_detection_in_batch_summary() -> None:
-    """Pojedyncze wykrycie nie może zostać odrzucone z powodu udziału w partii."""
-    events = pd.DataFrame(
-        {
-            "predicted_class": ["Normal", "Normal", "Normal", "Probe"],
-            "confidence": [0.9, 0.9, 0.9, 0.6],
-        }
-    )
-
-    signal = analyze_batch(events)
-
-    assert signal.attack_class == "Probe"
-    assert signal.attack_share == 0.25
-    assert signal.alarm_count == 1
-    assert signal.dominant_class_count == 1
-    assert signal.confidence == pytest.approx(0.6)
-
-
-def test_builds_informational_percentage_timeline_without_threshold() -> None:
-    """Agregacja wykresu nie może wprowadzać progu decyzyjnego."""
-    events = pd.DataFrame(
-        {
-            "sequence_number": [1, 2, 3, 4],
-            "predicted_class": ["Normal", "DoS", "Probe", "Probe"],
-        }
-    )
-
-    timeline = build_threat_timeline(events, 2, 0.5)
-
-    assert list(timeline.index) == [0.5, 1.0]
-    assert timeline.index.name == "Czas symulacji [s]"
-    assert list(timeline["Natężenie alarmów (%)"]) == [50.0, 100.0]
-    assert list(timeline.columns) == ["Natężenie alarmów (%)"]
 
 
 def test_summarizes_evidence_for_selected_episode() -> None:
