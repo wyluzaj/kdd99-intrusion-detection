@@ -7,6 +7,9 @@ albo pełny test i nie wpisuje ręcznie 41 cech.
 
 Wybrany fragment jest liczony przez backend w sesji asynchronicznej, a następnie
 animowany lokalnie przez React. Ekran nie jest cyklicznie przeładowywany.
+Niezależnie od wybranego zakresu odtwarzanie trwa około 90 sekund, czyli tyle
+co analiza 5000 rekordów. Czas przygotowania wyniku przez backend może być
+dłuższy dla większego zbioru.
 
 ## Uruchomienie
 
@@ -43,7 +46,7 @@ Monitoring uruchamia się automatycznie i pokazuje:
 
 - postęp analizy nad wykresem;
 - udział indywidualnych predykcji innych niż `Normal` w ostatnich 50 rekordach;
-- aktywny incydent z klasą, pewnością i zaleceniem;
+- klasę aktywnego incydentu;
 - przesuwany wykres indywidualnych predykcji z klasą i pewnością;
 - ostatnie wykryte epizody.
 
@@ -52,7 +55,8 @@ Wykres ma postać ciągłej linii schodkowej: poziomy odcinek pokazuje klasę
 rekordu, pionowy skok jej zmianę, a markery wyróżniają wykrycia ataków.
 Przeciągnięcie myszą pozwala wrócić do wcześniejszego fragmentu również podczas
 odtwarzania, kółko myszy zmienia skalę, a wskazanie lub kliknięcie rekordu
-pokazuje jego numer, klasę i pewność. Podwójne kliknięcie albo przycisk „Powrót
+pokazuje jego numer, klasę i pewność. Zdarzenie kółka jest obsługiwane przez
+wykres i nie przewija ani nie skaluje całej strony. Podwójne kliknięcie albo przycisk „Powrót
 do bieżącego” przywraca śledzenie najnowszych decyzji. Kliknięcie markera ataku
 wyróżnia powiązany incydent w sekcji „Ostatnie wykrycia”, również gdy wybrany
 epizod jest starszy niż trzy najnowsze pozycje. Cała karta jest klikalna i
@@ -67,6 +71,9 @@ zamknąć go po zakończeniu epizodu i dodać do niego notatkę. Statusy i notat
 są stanem bieżącej analizy w przeglądarce. Są czyszczone po odświeżeniu strony,
 rozpoczęciu nowej analizy albo użyciu przycisku „Od początku” i nie są
 zapisywane w bazie danych.
+Rejestr można uporządkować od najnowszych wpisów albo według typu incydentu.
+Jeżeli operator wybierze konkretny wpis, pozostaje on pierwszym elementem listy
+również wtedy, gdy monitoring wykrywa kolejne zdarzenia.
 
 ### Model i wyniki
 
