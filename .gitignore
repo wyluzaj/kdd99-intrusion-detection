@@ -64,3 +64,4 @@ corrected*
 # Pliki systemowe
 .DS_Store
 Thumbs.db
+tmp/

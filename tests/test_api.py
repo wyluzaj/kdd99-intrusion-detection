@@ -54,12 +54,10 @@ def _session_result_payload(total_records: int = 100) -> dict[str, object]:
     return {
         "test": {
             "mode": "full_test",
-            "seed": None,
             "source_start": 1,
             "source_end": total_records,
         },
         "total_records": total_records,
-        "batch_size": 50,
         "interval_ms": 1000,
         "batches": [],
         "predictions": [],
@@ -153,7 +151,7 @@ def test_exposes_available_test_modes(client: TestClient, monkeypatch) -> None:
     modes = response.json()["modes"]
     assert [item["mode"] for item in modes] == [
         "short_window",
-        "random_window",
+        "long_window",
         "full_test",
     ]
     assert [item["record_count"] for item in modes] == [5_000, 10_000, 12_000]
@@ -327,7 +325,7 @@ def test_allows_configured_react_development_origin(client: TestClient) -> None:
 def test_allows_ip_address_react_development_origin(client: TestClient) -> None:
     """Frontend otwarty przez 127.0.0.1 także powinien przejść kontrolę CORS."""
     response = client.options(
-        "/api/v1/demo",
+        "/api/v1/model",
         headers={
             "Origin": "http://127.0.0.1:5173",
             "Access-Control-Request-Method": "GET",
@@ -336,81 +334,3 @@ def test_allows_ip_address_react_development_origin(client: TestClient) -> None:
 
     assert response.status_code == 200
     assert response.headers["access-control-allow-origin"] == "http://127.0.0.1:5173"
-
-
-def test_serves_and_caches_demo_scenario(client: TestClient, monkeypatch) -> None:
-    """Scenariusz powinien zostać przygotowany tylko przy pierwszym żądaniu."""
-    payload = {
-        "test": {
-            "mode": "short_window",
-            "seed": 42,
-            "source_start": None,
-            "source_end": None,
-        },
-        "total_records": 50,
-        "batch_size": 50,
-        "interval_ms": 1000,
-        "batches": [
-            {
-                "time_seconds": 1,
-                "record_end": 50,
-                "attack_share": 0.0,
-                "attack_class": None,
-                "alarm_count": 0,
-                "dominant_class_count": 0,
-                "confidence": None,
-            }
-        ],
-        "predictions": [
-            {
-                "record_number": number,
-                "predicted_class": "Normal",
-                "confidence": 1.0,
-            }
-            for number in range(1, 51)
-        ],
-        "incidents": [],
-        "evaluation": {
-            "processed": 50,
-            "accuracy": 1.0,
-            "missed_attacks": 0,
-            "false_alarms": 0,
-            "class_counts": {"Normal": 50},
-            "confusion": {
-                "row_labels": ["Normal"],
-                "column_labels": ["Normal"],
-                "values": [[50]],
-            },
-        },
-    }
-    prepare = Mock(return_value=payload)
-    monkeypatch.setattr("ids_kdd99.api.prepare_demo_payload", prepare)
-
-    first = client.get("/api/v1/demo")
-    second = client.get("/api/v1/demo")
-
-    assert first.status_code == 200
-    assert first.json() == payload
-    assert second.json() == payload
-    prepare.assert_called_once()
-
-
-def test_reports_missing_demo_data_as_unavailable(
-    client: TestClient,
-    monkeypatch,
-) -> None:
-    """Brak lokalnych zbiorów powinien dawać czytelną odpowiedź HTTP 503."""
-    monkeypatch.setattr(
-        "ids_kdd99.api.prepare_demo_payload",
-        Mock(side_effect=FileNotFoundError("brak pliku")),
-    )
-
-    response = client.get("/api/v1/demo")
-
-    assert response.status_code == 503
-    assert response.json() == {
-        "detail": (
-            "Dane demonstracyjne są niedostępne. "
-            "Sprawdź konfigurację IDS_TRAINING_PATH i IDS_TEST_PATH."
-        )
-    }

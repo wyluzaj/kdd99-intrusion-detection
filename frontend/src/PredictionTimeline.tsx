@@ -1,6 +1,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { selectPredictionWindow } from "./dashboard";
-import type { AttackClass, DemoPrediction } from "./types";
+import {
+  centeredViewEnd,
+  eventsLabel,
+  findPredictionIncident,
+  number,
+  previousAttackIncident,
+  selectPredictionWindow,
+} from "./dashboard";
+import type { AttackClass, DemoIncident, DemoPrediction } from "./types";
 
 const CLASS_ORDER: AttackClass[] = ["U2R", "R2L", "Probe", "DoS", "Normal"];
 const CLASS_COLORS: Record<AttackClass, string> = {
@@ -8,17 +15,18 @@ const CLASS_COLORS: Record<AttackClass, string> = {
   DoS: "#ff5f68",
   Probe: "#ffb85c",
   R2L: "#a073ff",
-  U2R: "#ff4459",
+  U2R: "#ff7a1a",
 };
 const DEFAULT_WINDOW_SIZE = 100;
 const MIN_WINDOW_SIZE = 30;
 const MAX_WINDOW_SIZE = 500;
 const CHART_HEIGHT = 310;
 const MARGINS = { left: 68, right: 18, top: 24, bottom: 38 };
-
-function confidenceLabel(confidence: number | null) {
-  return confidence === null ? "brak danych" : `${(confidence * 100).toFixed(1)}%`;
-}
+const ROW_GAP = (CHART_HEIGHT - MARGINS.top - MARGINS.bottom) / (CLASS_ORDER.length - 1);
+const BAR_HEIGHT = 28;
+const MIN_BAR_WIDTH = 3;
+const MIN_FRAME_WIDTH = 8;
+const SELECTION_COLOR = "#ffffff";
 
 function clamp(value: number, minimum: number, maximum: number) {
   return Math.min(maximum, Math.max(minimum, value));
@@ -27,12 +35,16 @@ function clamp(value: number, minimum: number, maximum: number) {
 export function PredictionTimeline({
   predictions,
   currentRecord,
+  incidents,
   onSelectPrediction,
+  selectedIncident,
   theme,
 }: {
   predictions: DemoPrediction[];
   currentRecord: number;
+  incidents: DemoIncident[];
   onSelectPrediction?: (prediction: DemoPrediction) => void;
+  selectedIncident: DemoIncident | null;
   theme: "dark" | "light";
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -43,7 +55,6 @@ export function PredictionTimeline({
   const [viewEnd, setViewEnd] = useState(currentRecord);
   const [followingLive, setFollowingLive] = useState(true);
   const [hovered, setHovered] = useState<DemoPrediction | null>(null);
-  const [selected, setSelected] = useState<DemoPrediction | null>(null);
 
   useLayoutEffect(() => {
     if (followingLive) setViewEnd(currentRecord);
@@ -65,7 +76,14 @@ export function PredictionTimeline({
   );
   const visibleStart = visible.at(0)?.record_number ?? 0;
   const visibleEnd = visible.at(-1)?.record_number ?? 0;
-  const inspected = hovered ?? selected;
+  const hoveredIncident = hovered && findPredictionIncident(incidents, hovered);
+  const selectedInView =
+    selectedIncident &&
+    selectedIncident.end_record >= visibleStart &&
+    selectedIncident.start_record <= visibleEnd
+      ? selectedIncident
+      : null;
+  const inspected = hoveredIncident ?? selectedInView;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -80,94 +98,63 @@ export function PredictionTimeline({
     const canvasStyle = window.getComputedStyle(canvas);
     const gridColor = canvasStyle.getPropertyValue("--chart-grid").trim();
     const labelColor = canvasStyle.getPropertyValue("--chart-label").trim();
-    const transitionColor = canvasStyle.getPropertyValue("--chart-transition").trim();
-    const selectionColor = canvasStyle.getPropertyValue("--chart-selection").trim();
-    const markerOutline = canvasStyle.getPropertyValue("--chart-marker-outline").trim();
     const normalColor = canvasStyle.getPropertyValue("--chart-normal").trim();
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
     context.clearRect(0, 0, chartWidth, CHART_HEIGHT);
 
     const plotWidth = chartWidth - MARGINS.left - MARGINS.right;
-    const plotHeight = CHART_HEIGHT - MARGINS.top - MARGINS.bottom;
-    const rowGap = plotHeight / (CLASS_ORDER.length - 1);
     const yForClass = (attackClass: AttackClass) =>
-      MARGINS.top + CLASS_ORDER.indexOf(attackClass) * rowGap;
-    const xForIndex = (index: number) =>
-      visible.length <= 1
-        ? MARGINS.left + plotWidth / 2
-        : MARGINS.left + (index / (visible.length - 1)) * plotWidth;
+      MARGINS.top + CLASS_ORDER.indexOf(attackClass) * ROW_GAP;
+    const cellWidth = plotWidth / Math.max(1, visible.length);
+    const xForIndex = (index: number) => MARGINS.left + index * cellWidth;
 
-    context.font = '11px "Segoe UI", sans-serif';
+    context.font = '13px "Segoe UI", sans-serif';
     context.textBaseline = "middle";
-    CLASS_ORDER.forEach((attackClass, index) => {
-      const y = MARGINS.top + index * rowGap;
+    CLASS_ORDER.forEach((attackClass) => {
+      const y = yForClass(attackClass);
       context.beginPath();
       context.strokeStyle = gridColor;
       context.lineWidth = 1;
       context.moveTo(MARGINS.left, y);
       context.lineTo(chartWidth - MARGINS.right, y);
       context.stroke();
-      context.fillStyle = labelColor;
-      context.textAlign = "right";
-      context.fillText(attackClass, MARGINS.left - 12, y);
-    });
-
-    for (let index = 0; index < visible.length - 1; index += 1) {
-      const current = visible[index];
-      const next = visible[index + 1];
-      const x = xForIndex(index);
-      const nextX = xForIndex(index + 1);
-      const y = yForClass(current.predicted_class);
-      const nextY = yForClass(next.predicted_class);
-
-      context.beginPath();
-      context.strokeStyle = current.predicted_class === "Normal"
-        ? normalColor
-        : CLASS_COLORS[current.predicted_class];
-      context.globalAlpha = current.predicted_class === "Normal" ? 0.55 : 1;
-      context.lineWidth = current.predicted_class === "Normal" ? 2 : 3.5;
-      context.moveTo(x, y);
-      context.lineTo(nextX, y);
-      context.stroke();
-
-      if (y !== nextY) {
-        context.beginPath();
-        context.strokeStyle = transitionColor;
-        context.globalAlpha = 1;
-        context.lineWidth = 1.5;
-        context.moveTo(nextX, y);
-        context.lineTo(nextX, nextY);
-        context.stroke();
+      // Etykiety klas ataków są przyciskami nałożonymi na wykres.
+      if (attackClass === "Normal") {
+        context.fillStyle = labelColor;
+        context.textAlign = "right";
+        context.fillText(attackClass, MARGINS.left - 12, y);
       }
-    }
-    context.globalAlpha = 1;
-
-    visible.forEach((prediction, index) => {
-      if (prediction.predicted_class === "Normal") return;
-      const x = xForIndex(index);
-      const y = yForClass(prediction.predicted_class);
-      const isRare = prediction.predicted_class === "R2L" || prediction.predicted_class === "U2R";
-      context.beginPath();
-      context.fillStyle = CLASS_COLORS[prediction.predicted_class];
-      context.strokeStyle = isRare ? markerOutline : canvasStyle.color;
-      context.lineWidth = isRare ? 2.5 : 1.5;
-      context.arc(x, y, 5.5, 0, Math.PI * 2);
-      context.fill();
-      context.stroke();
     });
 
-    if (selected) {
-      const selectedIndex = visible.findIndex(
-        (prediction) => prediction.record_number === selected.record_number,
+    // Sąsiednie rekordy tej samej klasy tworzą jeden ciągły pasek.
+    let runStart = 0;
+    for (let index = 1; index <= visible.length; index += 1) {
+      const runClass = visible[runStart].predicted_class;
+      if (index < visible.length && visible[index].predicted_class === runClass) continue;
+      context.fillStyle = runClass === "Normal" ? normalColor : CLASS_COLORS[runClass];
+      context.fillRect(
+        xForIndex(runStart),
+        yForClass(runClass) - BAR_HEIGHT / 2,
+        Math.max(MIN_BAR_WIDTH, (index - runStart) * cellWidth),
+        BAR_HEIGHT,
       );
-      if (selectedIndex >= 0) {
-        const x = xForIndex(selectedIndex);
-        const y = yForClass(selected.predicted_class);
-        context.beginPath();
-        context.strokeStyle = selectionColor;
-        context.lineWidth = 2;
-        context.arc(x, y, 9, 0, Math.PI * 2);
-        context.stroke();
+      runStart = index;
+    }
+
+    if (selectedInView) {
+      // Znacznik wyboru leży wewnątrz paska incydentu, a nie wokół niego.
+      const first = Math.max(0, selectedInView.start_record - visibleStart);
+      const last = Math.min(visible.length - 1, selectedInView.end_record - visibleStart);
+      const x = xForIndex(first);
+      const top = yForClass(selectedInView.attack_class) - BAR_HEIGHT / 2;
+      const width = Math.max(MIN_BAR_WIDTH, (last - first + 1) * cellWidth);
+      context.fillStyle = SELECTION_COLOR;
+      context.strokeStyle = SELECTION_COLOR;
+      context.lineWidth = 2;
+      if (width >= MIN_FRAME_WIDTH) {
+        context.strokeRect(x + 3, top + 3, width - 6, BAR_HEIGHT - 6);
+      } else {
+        context.fillRect(x + width / 2 - 1, top + 5, 2, BAR_HEIGHT - 10);
       }
     }
 
@@ -177,7 +164,7 @@ export function PredictionTimeline({
     context.fillText(String(visibleStart), MARGINS.left, CHART_HEIGHT - 9);
     context.textAlign = "right";
     context.fillText(String(visibleEnd), chartWidth - MARGINS.right, CHART_HEIGHT - 9);
-  }, [chartWidth, selected, theme, visible, visibleEnd, visibleStart]);
+  }, [chartWidth, selectedInView, theme, visible, visibleEnd, visibleStart]);
 
   function predictionAt(clientX: number) {
     const canvas = canvasRef.current;
@@ -185,7 +172,7 @@ export function PredictionTimeline({
     const bounds = canvas.getBoundingClientRect();
     const plotWidth = bounds.width - MARGINS.left - MARGINS.right;
     const ratio = clamp((clientX - bounds.left - MARGINS.left) / plotWidth, 0, 1);
-    return visible[Math.round(ratio * (visible.length - 1))] ?? null;
+    return visible[Math.min(visible.length - 1, Math.floor(ratio * visible.length))] ?? null;
   }
 
   useEffect(() => {
@@ -216,7 +203,6 @@ export function PredictionTimeline({
       setFollowingLive(false);
       setWindowSize(nextSize);
       setViewEnd(nextEnd);
-      setSelected(null);
     };
 
     canvas.addEventListener("wheel", handleWheel, { passive: false });
@@ -226,8 +212,16 @@ export function PredictionTimeline({
   function returnToLive() {
     setFollowingLive(true);
     setViewEnd(currentRecord);
-    setSelected(null);
     setHovered(null);
+  }
+
+  function jumpToIncident(incident: DemoIncident) {
+    const end = Math.min(incident.end_record, currentRecord);
+    const prediction = predictions.find((item) => item.record_number === end);
+    setFollowingLive(false);
+    setViewEnd(centeredViewEnd(Math.round((incident.start_record + end) / 2), windowSize, currentRecord));
+    setHovered(null);
+    if (prediction) onSelectPrediction?.(prediction);
   }
 
   return (
@@ -243,10 +237,10 @@ export function PredictionTimeline({
         </div>
         <div className="timeline-mode">
           <span className={followingLive ? "live" : "history"}>
-            {followingLive ? "Bieżący ruch" : `Historia ${visibleStart}–${visibleEnd}`}
+            {followingLive ? "Najnowsze rekordy" : `Historia ${visibleStart}–${visibleEnd}`}
           </span>
           {!followingLive && (
-            <button onClick={returnToLive} type="button">Powrót do bieżącego</button>
+            <button onClick={returnToLive} type="button">Powrót do najnowszych</button>
           )}
         </div>
       </div>
@@ -261,7 +255,6 @@ export function PredictionTimeline({
               return;
             }
             const prediction = predictionAt(event.clientX);
-            setSelected(prediction);
             if (prediction) onSelectPrediction?.(prediction);
           }}
           onDoubleClick={returnToLive}
@@ -302,15 +295,36 @@ export function PredictionTimeline({
           ref={canvasRef}
           role="img"
         />
+        {CLASS_ORDER.map((attackClass, index) => {
+          if (attackClass === "Normal") return null;
+          const target = previousAttackIncident(incidents, attackClass, selectedIncident);
+          const stepping = selectedIncident?.attack_class === attackClass;
+          return (
+            <button
+              className="axis-jump"
+              disabled={!target}
+              key={attackClass}
+              onClick={() => target && jumpToIncident(target)}
+              style={{ top: MARGINS.top + index * ROW_GAP }}
+              title={target ? `Przejdź do ${stepping ? "poprzedniego" : "ostatniego"} ataku ${attackClass}` : `Brak wykryć ${attackClass}`}
+              type="button"
+            >
+              {attackClass}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="chart-info" aria-live="polite">
         {inspected && (
-          <div className="chart-tooltip" aria-live="polite">
-            <span>Rekord <b>{inspected.record_number}</b></span>
-            <span>Klasa <b className={`text-${inspected.predicted_class.toLowerCase()}`}>{inspected.predicted_class}</b></span>
-            <span>Pewność <b>{confidenceLabel(inspected.confidence)}</b></span>
+          <div className="chart-tooltip">
+            <span>Incydent <b>{inspected.id}</b></span>
+            <span>Klasa <b className={`text-${inspected.attack_class.toLowerCase()}`}>{inspected.attack_class}</b></span>
+            <span><b>{number.format(inspected.event_count)}</b> {eventsLabel(inspected.event_count)}</span>
+            <span>Pewność <b>{inspected.confidence}</b></span>
           </div>
         )}
       </div>
-
     </div>
   );
 }

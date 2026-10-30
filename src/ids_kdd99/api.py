@@ -5,8 +5,6 @@ import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
-from secrets import randbelow
-from threading import Lock
 from time import perf_counter
 
 from fastapi import FastAPI, HTTPException, Request, status
@@ -40,14 +38,11 @@ from ids_kdd99.demo import (
     DEFAULT_TEST_PATH,
     DEFAULT_TRAINING_PATH,
     load_cleaned_test_dataset,
-    prepare_demo_payload,
     prepare_selected_test_payload,
 )
 from ids_kdd99.inference import InferenceService, Prediction
 from ids_kdd99.preprocessing import PreprocessingError
 from ids_kdd99.test_modes import (
-    DEFAULT_WINDOW_SEED,
-    TestMode,
     describe_test_modes,
     select_test_dataset,
 )
@@ -72,8 +67,6 @@ def create_app(service: InferenceService | None = None) -> FastAPI:
         application.state.inference_service = service or InferenceService.from_artifact(
             _configured_model_path()
         )
-        application.state.demo_payload = None
-        application.state.demo_lock = Lock()
         application.state.analysis_sessions = AnalysisSessionManager()
         if _configured_cache_prewarm():
             started_at = perf_counter()
@@ -181,9 +174,8 @@ def create_app(service: InferenceService | None = None) -> FastAPI:
     ) -> TestSessionResponse:
         """Utwórz jedną sesję i wykonaj predykcje poza wątkiem żądania."""
         dataset = _configured_test_dataset()
-        seed = _resolved_seed(configuration.mode, configuration.seed)
         try:
-            selection = select_test_dataset(dataset, configuration.mode, seed)
+            selection = select_test_dataset(dataset, configuration.mode)
         except ValueError as error:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
@@ -267,34 +259,6 @@ def create_app(service: InferenceService | None = None) -> FastAPI:
                 detail="Sesja zakończyła się błędem i nie ma wyniku.",
             ) from error
 
-    @application.get(
-        f"{API_PREFIX}/demo",
-        response_model=DemoResponse,
-        tags=["demonstration"],
-    )
-    def demo(request: Request) -> dict[str, object]:
-        """Przygotuj raz scenariusz monitoringu dla frontendu."""
-        if request.app.state.demo_payload is None:
-            with request.app.state.demo_lock:
-                if request.app.state.demo_payload is None:
-                    try:
-                        request.app.state.demo_payload = prepare_demo_payload(
-                            _service(request),
-                            _configured_training_path(),
-                            _configured_test_path(),
-                            _configured_data_cache_path(),
-                        )
-                    except FileNotFoundError as error:
-                        raise HTTPException(
-                            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                            detail=(
-                                "Dane demonstracyjne są niedostępne. "
-                                "Sprawdź konfigurację IDS_TRAINING_PATH "
-                                "i IDS_TEST_PATH."
-                            ),
-                        ) from error
-        return request.app.state.demo_payload
-
     @application.post(
         f"{API_PREFIX}/predict",
         response_model=PredictionResponse,
@@ -352,7 +316,6 @@ def _session_response(snapshot: SessionSnapshot) -> TestSessionResponse:
     return TestSessionResponse(
         session_id=snapshot.session_id,
         mode=snapshot.mode,
-        seed=snapshot.seed,
         source_start=snapshot.source_start,
         source_end=snapshot.source_end,
         status=snapshot.status.value,
@@ -381,15 +344,6 @@ def _configured_test_dataset():
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Dane testowe są niedostępne.",
         ) from error
-
-
-def _resolved_seed(mode: TestMode, requested_seed: int | None) -> int:
-    """Ustal powtarzalne ziarno albo wylosuj je dla nowego okna."""
-    if mode in {TestMode.SHORT_WINDOW, TestMode.RANDOM_WINDOW}:
-        return (
-            requested_seed if requested_seed is not None else randbelow(2_147_483_648)
-        )
-    return DEFAULT_WINDOW_SEED
 
 
 def _prediction_response(

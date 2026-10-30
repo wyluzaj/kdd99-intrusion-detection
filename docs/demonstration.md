@@ -25,18 +25,21 @@ Obie usługi powinny uzyskać status `healthy`. Następnie należy otworzyć
    wytrenowanego pipeline'u Random Forest. Aplikacja nie trenuje modelu.
 2. **Identyfikacja modelu.** W widoku „Model i wyniki” pokazać wersję modelu,
    skrót artefaktu, 41 cech wejściowych i 39 cech używanych przez model.
-3. **Wybór danych.** Uruchomić krótką analizę 5000 kolejnych rekordów i
-   wskazać ziarno oraz zakres źródłowy zwrócony przez backend.
+3. **Wybór danych.** Uruchomić krótką analizę pierwszych 5000 rekordów i
+   wskazać zakres źródłowy zwrócony przez backend.
 4. **Ruch normalny.** W monitoringu wskazać, że każdy rekord jest klasyfikowany
-   osobno i ma własny odcinek na linii schodkowej, a partie po 50 służą
-   wyłącznie płynnej prezentacji. Przeciągnąć wykres podczas odtwarzania,
-   zmienić skalę kółkiem myszy i wskazać rekord, aby pokazać klasę i pewność.
-5. **Wykrycie.** Po pierwszej predykcji innej niż `Normal` pokazać aktywny
-   incydent, pewność oraz zalecane działanie. Wyjaśnić, że nie istnieje próg
-   liczby alarmów wymagany do jego utworzenia.
+   osobno, a sąsiednie rekordy tej samej klasy tworzą ciągły pasek. Partie po 50
+   służą wyłącznie płynnej prezentacji. Przeciągnąć wykres podczas odtwarzania i
+   zmienić skalę kółkiem myszy.
+5. **Wykrycie.** Po pierwszej predykcji innej niż `Normal` kliknąć klasę ataku na
+   osi Y, aby przejść do ostatniego incydentu tej klasy, a kolejnymi kliknięciami
+   do wcześniejszych. Wskazać pasek incydentu, aby pokazać jego numer, liczbę
+   zdarzeń i pewność. Wyjaśnić, że nie istnieje próg liczby alarmów wymagany do
+   utworzenia incydentu.
 6. **Obsługa incydentu.** Kliknąć kartę ostatniego wykrycia, aby otworzyć
-   odpowiadający mu wpis w rejestrze, dodać notatkę, potwierdzić incydent,
-   a po zakończeniu epizodu zmienić jego status na zamknięty.
+   odpowiadający mu wpis w rejestrze, omówić dowody i zalecane działanie, pokazać
+   tabelę rekordów, dodać notatkę, potwierdzić incydent, a po zakończeniu
+   epizodu zmienić jego status na zamknięty.
 7. **Ocena.** Wyjaśnić, że metryki w interfejsie dotyczą wybranego fragmentu,
    natomiast oficjalna ocena pracy została wykonana na pełnym, oczyszczonym
    zbiorze `corrected` i jest zapisana w raportach.

@@ -24,7 +24,6 @@ const responses = [
 const session = {
   session_id: "session-1",
   mode: "short_window",
-  seed: 42,
   source_start: 1,
   source_end: 5000,
   status: "completed",
@@ -42,12 +41,10 @@ const session = {
 const demo = {
   test: {
     mode: "short_window",
-    seed: 42,
     source_start: null,
     source_end: null,
   },
   total_records: 5000,
-  batch_size: 50,
   interval_ms: 1000,
   batches: [],
   predictions: [],
@@ -82,7 +79,6 @@ describe("API sesji testowej", () => {
     expect(result.health.status).toBe("ready");
     expect(result.model.input_feature_count).toBe(41);
     expect(result.testModes[0].record_count).toBe(5000);
-    expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/demo"), expect.anything());
   });
 
   it("tworzy sesję wybranego trybu metodą POST", async () => {

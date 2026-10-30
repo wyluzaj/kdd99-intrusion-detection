@@ -8,17 +8,6 @@ import pandas as pd
 
 
 @dataclass(frozen=True)
-class ThreatSignal:
-    """Podsumowanie technicznej partii predykcji."""
-
-    attack_class: str | None
-    attack_share: float
-    alarm_count: int
-    dominant_class_count: int
-    confidence: float | None
-
-
-@dataclass(frozen=True)
 class ThreatEpisode:
     """Spójny okres, w którym model sygnalizował jedno zagrożenie."""
 
@@ -50,58 +39,6 @@ class EpisodeEvidence:
     median_destination_bytes: float | None
     mean_connection_count: float | None
     mean_syn_error_rate: float | None
-
-
-def analyze_batch(
-    events: pd.DataFrame,
-) -> ThreatSignal:
-    """Podsumuj partię bez używania jej do podejmowania decyzji o wykryciu."""
-    if events.empty:
-        return ThreatSignal(None, 0.0, 0, 0, None)
-
-    alarms = events.loc[events["predicted_class"] != "Normal"]
-    attack_share = len(alarms) / len(events)
-    if alarms.empty:
-        return ThreatSignal(None, attack_share, len(alarms), 0, None)
-
-    dominant_class = str(alarms["predicted_class"].value_counts().index[0])
-    dominant = alarms.loc[alarms["predicted_class"] == dominant_class]
-    confidence = None
-    if "confidence" in dominant and dominant["confidence"].notna().any():
-        confidence = float(dominant["confidence"].mean())
-    return ThreatSignal(
-        dominant_class,
-        attack_share,
-        len(alarms),
-        len(dominant),
-        confidence,
-    )
-
-
-def build_threat_timeline(
-    events: pd.DataFrame,
-    batch_size: int,
-    interval_seconds: float,
-    window: int = 500,
-) -> pd.DataFrame:
-    """Zbuduj informacyjny przebieg udziału wykryć w partiach technicznych."""
-    if batch_size <= 0 or interval_seconds <= 0:
-        raise ValueError("Rozmiar partii i interwał muszą być dodatnie.")
-    if events.empty:
-        return pd.DataFrame()
-
-    recent = events.tail(window).copy()
-    recent["batch"] = (recent["sequence_number"].astype(int) - 1) // batch_size
-    recent["is_suspicious"] = recent["predicted_class"] != "Normal"
-    suspicious_share = recent.groupby("batch")["is_suspicious"].mean() * 100
-    timeline = pd.DataFrame(
-        {
-            "Natężenie alarmów (%)": suspicious_share,
-        }
-    )
-    timeline.index = (timeline.index + 1) * interval_seconds
-    timeline.index.name = "Czas symulacji [s]"
-    return timeline
 
 
 def summarize_episode_evidence(

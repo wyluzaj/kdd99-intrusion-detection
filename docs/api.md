@@ -34,7 +34,6 @@ OpenAPI jest dostępna pod `http://127.0.0.1:8000/docs`, a surowy schemat pod
 | `GET` | `/api/v1/test-sessions` | Historia sesji bieżącego procesu |
 | `GET` | `/api/v1/test-sessions/{id}` | Stan i postęp sesji |
 | `GET` | `/api/v1/test-sessions/{id}/result` | Wynik zakończonej sesji |
-| `GET` | `/api/v1/demo` | Scenariusz z indywidualnymi predykcjami i incydentami dla konsoli React |
 | `POST` | `/api/v1/predict` | Predykcja jednego rekordu |
 | `POST` | `/api/v1/predict/batch` | Predykcja partii od 1 do 1000 rekordów |
 
@@ -65,32 +64,25 @@ przekazywane do modelu.
 
 Endpoint `/api/v1/test-modes` opisuje trzy warianty wyboru danych:
 
-- `short_window` — losowe, spójne okno 5000 kolejnych rekordów;
-- `random_window` — spójne okno 10000 rekordów, odtwarzalne przez ziarno;
+- `short_window` — pierwsze 5000 rekordów oczyszczonego zbioru `corrected`;
+- `long_window` — pierwsze 10 000 rekordów tego zbioru;
 - `full_test` — pełny oczyszczony zbiór `corrected` w naturalnej kolejności.
 
-Tryb losowego okna nie miesza pojedynczych rekordów. Losowana jest wyłącznie
-pozycja początku, a kolejność wewnątrz wybranego fragmentu pozostaje zgodna ze
-zbiorem źródłowym. Metadane wyboru zawierają tryb, ziarno oraz początek i koniec
-zakresu w oczyszczonym zbiorze. Każdy tryb jest uruchamiany jako osobna sesja
-przez endpoint `POST /api/v1/test-sessions`.
+Każdy tryb zawsze wybiera te same rekordy, dzięki czemu wyniki są powtarzalne.
+Metadane wyboru zawierają tryb oraz początek i koniec zakresu w oczyszczonym
+zbiorze. Każdy tryb jest uruchamiany jako osobna sesja przez endpoint
+`POST /api/v1/test-sessions`.
 
 ## Sesje analizy
 
 Sesja pozwala uruchomić dłuższą predykcję bez blokowania żądania HTTP. Przykład
-utworzenia powtarzalnego okna:
+utworzenia sesji:
 
 ```json
 {
-  "mode": "random_window",
-  "seed": 42
+  "mode": "long_window"
 }
 ```
-
-Jeżeli ziarno dla `short_window` albo `random_window` zostanie pominięte,
-backend wygeneruje nowe i zwróci je w odpowiedzi. Dzięki temu każde uruchomienie
-może prezentować inny fragment, a zapisane ziarno pozwala dokładnie odtworzyć
-wybór. Tryb `full_test` nie potrzebuje ziarna.
 
 Odpowiedź `202 Accepted` zawiera identyfikator oraz początkowy stan. Frontend
 odpytuje endpoint statusu i pokazuje między innymi:
@@ -112,14 +104,15 @@ monitoringu na danych testowych.
 
 Frontend nie pobiera gotowego scenariusza podczas startu. Najpierw pokazuje
 katalog trybów, następnie tworzy sesję, odpytuje jej rzeczywisty postęp i pobiera
-wynik dopiero po zakończeniu obliczeń. Czas odtwarzania jest automatycznie
-dopasowany do liczby partii, aby pełny zbiór nie wymagał kilkudziesięciu minut
-oczekiwania, natomiast wartości czasu na osi nadal oznaczają czas symulowany.
+wynik dopiero po zakończeniu obliczeń. Tempo odtwarzania wynika z pola
+`interval_ms` i jest takie samo dla każdego zakresu. Frontend może je jednakowo
+przyspieszyć albo przejść od razu do końca.
 
 Wynik zawiera tablicę `predictions` z numerem rekordu, przewidzianą klasą i
-pewnością każdej indywidualnej decyzji. Tablica `batches` jest wyłącznie
-podsumowaniem technicznych grup po 50 rekordów używanym do tempa odtwarzania.
-Nie istnieje próg udziału ataków wymagany do utworzenia wykrycia.
+pewnością każdej indywidualnej decyzji. Tablica `batches` wyznacza wyłącznie
+kolejne kroki odtwarzania po 50 rekordów. Każdy element `incidents` zawiera
+tablicę `records` z cechami połączeń należących do incydentu, bez prawdziwych
+etykiet zbioru. Nie istnieje próg udziału ataków wymagany do utworzenia wykrycia.
 
 ## Konfiguracja
 

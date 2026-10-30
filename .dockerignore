@@ -9,7 +9,9 @@ artifacts
 data
 frontend/dist
 frontend/node_modules
-reports/generated
+reports
+runtime
+tmp
 **/__pycache__
 *.joblib
 *.pyc

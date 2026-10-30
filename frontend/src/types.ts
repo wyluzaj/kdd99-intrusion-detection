@@ -17,13 +17,7 @@ export interface ModelInfo {
 }
 
 export interface DemoBatch {
-  time_seconds: number;
   record_end: number;
-  attack_share: number;
-  attack_class: Exclude<AttackClass, "Normal"> | null;
-  alarm_count: number;
-  dominant_class_count: number;
-  confidence: number | null;
 }
 
 export interface DemoPrediction {
@@ -44,6 +38,19 @@ export interface IncidentEvidence {
   mean_syn_error_rate: string;
 }
 
+export interface IncidentRecord {
+  record_number: number;
+  confidence: number | null;
+  protocol: string;
+  service: string;
+  flag: string;
+  duration: number;
+  source_bytes: number;
+  destination_bytes: number;
+  connection_count: number;
+  syn_error_rate: number;
+}
+
 export interface DemoIncident {
   id: string;
   attack_class: Exclude<AttackClass, "Normal">;
@@ -51,23 +58,20 @@ export interface DemoIncident {
   start_record: number;
   end_record: number;
   close_record: number;
-  start_seconds: number;
-  end_seconds: number;
   event_count: number;
   confidence: string;
   recommendation: string;
   evidence: IncidentEvidence;
+  records: IncidentRecord[];
 }
 
 export interface DemoPayload {
   test: {
-    mode: "short_window" | "random_window" | "full_test";
-    seed: number | null;
+    mode: "short_window" | "long_window" | "full_test";
     source_start: number | null;
     source_end: number | null;
   };
   total_records: number;
-  batch_size: number;
   interval_ms: number;
   batches: DemoBatch[];
   predictions: DemoPrediction[];
@@ -92,7 +96,7 @@ export interface DashboardData {
   demo: DemoPayload;
 }
 
-export type TestMode = "short_window" | "random_window" | "full_test";
+export type TestMode = "short_window" | "long_window" | "full_test";
 
 export interface TestModeInfo {
   mode: TestMode;
@@ -117,7 +121,6 @@ export type TestSessionStatus = "queued" | "running" | "completed" | "failed";
 export interface TestSession {
   session_id: string;
   mode: TestMode;
-  seed: number | null;
   source_start: number | null;
   source_end: number | null;
   status: TestSessionStatus;
