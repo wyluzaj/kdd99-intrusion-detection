@@ -10,6 +10,7 @@ from ids_kdd99.analysis_sessions import (
     AnalysisSessionManager,
     SessionBusyError,
     SessionFailedError,
+    SessionNotFoundError,
     SessionStatus,
 )
 from ids_kdd99.test_modes import TestMode as Mode
@@ -142,3 +143,26 @@ def _successful_run(progress):
     progress("prediction", 3, 3)
     progress("aggregation", 3, 3)
     return {"result": "ok"}
+
+
+def test_prunes_oldest_finished_session_over_history_limit() -> None:
+    """Historia powinna zachować najnowsze sesje i usunąć najstarszą."""
+    manager = AnalysisSessionManager(max_history=2)
+    try:
+        session_ids = []
+        for _ in range(3):
+            created = manager.create(_selection(), _successful_run)
+            _wait_for_terminal(manager, created.session_id)
+            session_ids.append(created.session_id)
+
+        with pytest.raises(SessionNotFoundError):
+            manager.get(session_ids[0])
+        assert [item.session_id for item in manager.list()] == session_ids[:0:-1]
+    finally:
+        manager.shutdown()
+
+
+def test_rejects_non_positive_history_limit() -> None:
+    """Pusta historia nie pozwoliłaby odczytać wyniku żadnej sesji."""
+    with pytest.raises(ValueError, match="Limit historii"):
+        AnalysisSessionManager(max_history=0)

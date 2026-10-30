@@ -118,6 +118,10 @@ export interface ApplicationData {
 
 export type TestSessionStatus = "queued" | "running" | "completed" | "failed";
 
+export interface TestSessionsResponse {
+  sessions: TestSession[];
+}
+
 export interface TestSession {
   session_id: string;
   mode: TestMode;

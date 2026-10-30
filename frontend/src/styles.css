@@ -296,6 +296,7 @@ dt { color: var(--muted); font-size: 13px; } dd { margin: 0; color: #c8d7e6; fon
 .session-progress .progress-track { margin-top: 18px; }
 .session-progress strong { color: var(--cyan); font-size: 22px; }
 .session-progress > p { margin: 12px 0 0; color: var(--muted); font-size: 13px; }
+.test-error { margin: 0; padding: 14px 18px; border: 1px solid var(--red); border-radius: 12px; color: var(--text-strong); background: var(--red-soft); font-size: 14px; }
 
 .state-screen { min-height: 100vh; display: grid; place-content: center; justify-items: center; padding: 30px; text-align: center; }
 .state-screen h1 { margin-top: 22px; }

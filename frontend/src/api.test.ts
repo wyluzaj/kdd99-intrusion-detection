@@ -1,10 +1,18 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  ApiError,
   createTestSession,
   getTestSession,
   getTestSessionResult,
   loadApplication,
+  startTestSession,
 } from "./api";
+
+const conflict = {
+  ok: false,
+  status: 409,
+  json: () => Promise.resolve({ detail: "Inna sesja analizy jest już aktywna." }),
+};
 
 const responses = [
   { status: "ready", model_version: "abc123" },
@@ -130,5 +138,53 @@ describe("API sesji testowej", () => {
     );
 
     await expect(loadApplication()).rejects.toThrow("HTTP 502");
+  });
+
+  it("zachowuje kod statusu w błędzie API", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(conflict));
+
+    const error = await createTestSession("short_window").catch((reason: unknown) => reason);
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as ApiError).status).toBe(409);
+  });
+
+  it("tworzy sesję, gdy żadna inna nie jest aktywna", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve(session) }));
+
+    await expect(startTestSession("short_window")).resolves.toEqual({ session, attached: false });
+  });
+
+  it("dołącza do aktywnej sesji po konflikcie", async () => {
+    const active = { ...session, session_id: "session-2", status: "running" };
+    const history = { sessions: [active, session] };
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(conflict)
+      .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve(history) });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(startTestSession("full_test")).resolves.toEqual({ session: active, attached: true });
+    expect(fetchMock).toHaveBeenLastCalledWith(expect.stringContaining("/api/v1/test-sessions"), expect.anything());
+  });
+
+  it("nie dołącza do sesji zakończonej przed sprawdzeniem historii", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(conflict)
+      .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ sessions: [session] }) });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(startTestSession("full_test")).rejects.toThrow("Inna sesja analizy jest już aktywna.");
+  });
+
+  it("nie traktuje innych błędów jak konfliktu", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 503,
+      json: () => Promise.resolve({ detail: "Dane testowe są niedostępne." }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(startTestSession("full_test")).rejects.toThrow("Dane testowe są niedostępne.");
+    expect(fetchMock).toHaveBeenCalledOnce();
   });
 });

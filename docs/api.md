@@ -96,6 +96,13 @@ odpytuje endpoint statusu i pokazuje między innymi:
 Wynik jest dostępny przez osobny endpoint dopiero po zakończeniu. Próba jego
 pobrania wcześniej zwraca `409 Conflict`. Backend dopuszcza jedną aktywną
 sesję, aby wielokrotne kliknięcie nie uruchamiało kilku kosztownych analiz.
+Próba utworzenia drugiej sesji zwraca `409 Conflict`. Frontend wyszukuje wtedy
+aktywną sesję w historii i dołącza do niej, więc odświeżenie strony lub druga
+karta przeglądarki nie przerywają analizy.
+
+Niepoprawne dane wejściowe zwracają `422 Unprocessable Content` z listą pól
+`type`, `loc` i `msg`. Odpowiedź celowo nie powtarza przesłanej wartości, ponieważ
+`NaN` i `Infinity` nie są poprawnymi liczbami w formacie JSON.
 
 Historia ostatnich dziesięciu sesji jest przechowywana wyłącznie w pamięci
 procesu i znika po restarcie backendu. Jest to zamierzone zachowanie aplikacji

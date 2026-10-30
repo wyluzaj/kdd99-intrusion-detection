@@ -92,8 +92,10 @@ ograniczenie klasyfikatora nadzorowanego opartego na historycznych etykietach.
 Random Forest pozostaje najlepszym z porównanych klasyfikatorów i zapewnia
 szybką predykcję, ale w obecnej postaci nie powinien być przedstawiany jako
 skuteczny system wykrywania nowych ataków. Wysokie accuracy maskuje słabą
-czułość klas R2L i U2R. Aplikacja demonstracyjna powinna wyraźnie prezentować
-klasę przewidzianą, rzeczywistą oraz błędne klasyfikacje, a opis pracy powinien
+czułość klas R2L i U2R. Aplikacja demonstracyjna pokazuje podczas odtwarzania
+tylko klasę przewidzianą, tak jak działający system, który nie zna etykiet.
+Klasy rzeczywiste i błędne klasyfikacje pojawiają się zbiorczo po zakończeniu
+analizy, w macierzy pomyłek widoku „Model i wyniki”. Opis pracy powinien
 uwzględniać ten wynik jako ograniczenie rozwiązania.
 
 Model znajduje się lokalnie w ignorowanym katalogu `artifacts/final-model/`.

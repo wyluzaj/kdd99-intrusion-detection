@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import {
-  createTestSession,
+  ApiError,
   getTestSession,
   getTestSessionResult,
   loadApplication,
+  startTestSession,
 } from "./api";
 import { AnalysisIcon, IncidentsIcon, ModelIcon, MonitoringIcon } from "./components/Icons";
 import { Sidebar } from "./components/Sidebar";
@@ -68,6 +69,7 @@ function App() {
   const [application, setApplication] = useState<ApplicationData | null>(null);
   const [data, setData] = useState<DashboardData | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [startError, setStartError] = useState<string | null>(null);
   const [session, setSession] = useState<TestSession | null>(null);
   const [starting, setStarting] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -238,19 +240,22 @@ function App() {
   async function startTest(mode: TestMode) {
     if (!application || starting) return;
     setStarting(true);
-    setError(null);
+    setStartError(null);
     clearIncidentState();
     setSpeed(1);
     try {
-      let currentSession = await createTestSession(mode);
+      const started = await startTestSession(mode);
+      let currentSession = started.session;
       setSession(currentSession);
+      if (started.attached) notify("Dołączono do trwającej analizy");
       while (currentSession.status === "queued" || currentSession.status === "running") {
         await new Promise((resolve) => window.setTimeout(resolve, 300));
         currentSession = await getTestSession(currentSession.session_id);
         setSession(currentSession);
       }
       if (currentSession.status === "failed") {
-        throw new Error(currentSession.error ?? "Analiza nie powiodła się.");
+        setStartError(currentSession.error ?? "Analiza nie powiodła się.");
+        return;
       }
       const demo = await getTestSessionResult(currentSession.session_id);
       setData({ health: application.health, model: application.model, demo });
@@ -258,7 +263,9 @@ function App() {
       setRunning(true);
       setView("monitoring");
     } catch (reason: unknown) {
-      setError(reason instanceof Error ? reason.message : "Nie udało się uruchomić analizy.");
+      const message = reason instanceof Error ? reason.message : "Nie udało się uruchomić analizy.";
+      if (reason instanceof ApiError) setStartError(message);
+      else setError(message);
     } finally {
       setStarting(false);
     }
@@ -342,8 +349,9 @@ function App() {
         </Sidebar>
         <main className="content">
           <header className="topbar"><h1>{viewTitles.tests}</h1></header>
-          <TestLauncher application={application} session={session} starting={starting} onStart={startTest} />
+          <TestLauncher application={application} error={startError} session={session} starting={starting} onStart={startTest} />
         </main>
+        <Toast toast={toast} />
       </div>
     );
   }
@@ -391,7 +399,7 @@ function App() {
           </div>
         </>}
 
-        {view === "tests" && <TestLauncher application={application} session={session} starting={starting} onStart={startTest} />}
+        {view === "tests" && <TestLauncher application={application} error={startError} session={session} starting={starting} onStart={startTest} />}
 
         {view === "monitoring" && (
           <MonitoringView
