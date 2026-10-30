@@ -44,10 +44,18 @@ Monitoring uruchamia się automatycznie i pokazuje:
 - postęp scenariusza oraz bieżącą partię 50 rekordów;
 - udział indywidualnych predykcji innych niż `Normal` w ostatniej partii;
 - aktywny incydent z klasą, pewnością i zaleceniem;
-- wykres natężenia alarmów;
+- przesuwany wykres indywidualnych predykcji z klasą i pewnością;
 - ostatnie wykryte epizody.
 
 Przyciski pozwalają wstrzymać, wznowić i rozpocząć demonstrację od początku.
+Wykres ma postać ciągłej linii schodkowej: poziomy odcinek pokazuje klasę
+rekordu, pionowy skok jej zmianę, a markery wyróżniają wykrycia ataków.
+Przeciągnięcie myszą pozwala wrócić do wcześniejszego fragmentu również podczas
+odtwarzania, kółko myszy zmienia skalę, a wskazanie lub kliknięcie rekordu
+pokazuje jego numer, klasę i pewność. Podwójne kliknięcie albo przycisk „Powrót
+do bieżącego” przywraca śledzenie najnowszych decyzji. Kliknięcie markera ataku
+wyróżnia powiązany incydent w sekcji „Ostatnie wykrycia”, również gdy wybrany
+epizod jest starszy niż trzy najnowsze pozycje.
 
 ### Rejestr incydentów
 
