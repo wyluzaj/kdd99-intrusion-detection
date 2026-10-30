@@ -22,6 +22,7 @@ import type {
 } from "./types";
 
 type View = "tests" | "monitoring" | "incidents" | "model";
+type Theme = "dark" | "light";
 
 const number = new Intl.NumberFormat("pl-PL");
 const TARGET_PLAYBACK_DURATION_MS = 90_000;
@@ -32,6 +33,22 @@ function Brand() {
       <div className="brand-mark">X</div>
       <div><b>XNetwork</b><span>KDD99 IDS</span></div>
     </div>
+  );
+}
+
+function ThemeToggle({ theme, onToggle }: { theme: Theme; onToggle: () => void }) {
+  const nextTheme = theme === "dark" ? "jasny" : "ciemny";
+  return (
+    <button
+      aria-label={`Włącz tryb ${nextTheme}`}
+      className="theme-toggle"
+      onClick={onToggle}
+      title={`Włącz tryb ${nextTheme}`}
+      type="button"
+    >
+      <b aria-hidden="true">{theme === "dark" ? "☀" : "☾"}</b>
+      <span>Tryb {nextTheme}</span>
+    </button>
   );
 }
 
@@ -170,6 +187,11 @@ function App() {
   const [selectedIncidentId, setSelectedIncidentId] = useState<string | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [noteDraft, setNoteDraft] = useState("");
+  const [theme, setTheme] = useState<Theme>(() => {
+    const saved = window.localStorage.getItem("xnetwork-theme");
+    if (saved === "dark" || saved === "light") return saved;
+    return window.matchMedia?.("(prefers-color-scheme: light)").matches ? "light" : "dark";
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -184,6 +206,11 @@ function App() {
       });
     return () => { cancelled = true; };
   }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    window.localStorage.setItem("xnetwork-theme", theme);
+  }, [theme]);
 
   useEffect(() => {
     if (!data || !running || currentIndex >= data.demo.batches.length - 1) return;
@@ -336,6 +363,7 @@ function App() {
         <aside className="sidebar">
           <Brand />
           <nav><button className="active"><span>▷</span> Test</button></nav>
+          <ThemeToggle theme={theme} onToggle={() => setTheme((value) => value === "dark" ? "light" : "dark")} />
           <div className="sidebar-footer"><span className="online-dot" /><div><b>Model gotowy</b><small>wersja {application.model.model_version}</small></div></div>
         </aside>
         <main className="content">
@@ -356,6 +384,7 @@ function App() {
           <button className={view === "incidents" ? "active" : ""} onClick={() => setView("incidents")}><span>◇</span> Incydenty <em>{visibleIncidents.length}</em></button>
           <button className={view === "model" ? "active" : ""} onClick={() => setView("model")}><span>⌁</span> Model i jakość</button>
         </nav>
+        <ThemeToggle theme={theme} onToggle={() => setTheme((value) => value === "dark" ? "light" : "dark")} />
         <div className="sidebar-footer">
           <span className="online-dot" />
           <div><b>Backend online</b><small>model {data.model.model_version}</small></div>
@@ -392,6 +421,7 @@ function App() {
                   predictions={data.demo.predictions}
                   currentRecord={current.record_end}
                   onSelectPrediction={selectPrediction}
+                  theme={theme}
                 />
                 <p className="panel-note">Linia schodkowa pokazuje indywidualne decyzje klasyfikatora. Pionowy skok oznacza zmianę klasy, a wyróżnione markery wskazują wykrycia ataków.</p>
               </div>

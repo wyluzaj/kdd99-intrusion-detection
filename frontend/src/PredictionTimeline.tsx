@@ -28,10 +28,12 @@ export function PredictionTimeline({
   predictions,
   currentRecord,
   onSelectPrediction,
+  theme,
 }: {
   predictions: DemoPrediction[];
   currentRecord: number;
   onSelectPrediction?: (prediction: DemoPrediction) => void;
+  theme: "dark" | "light";
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const dragRef = useRef<{ pointerId: number; startX: number; startEnd: number } | null>(null);
@@ -75,6 +77,13 @@ export function PredictionTimeline({
     if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
     const context = canvas.getContext("2d");
     if (!context) return;
+    const canvasStyle = window.getComputedStyle(canvas);
+    const gridColor = canvasStyle.getPropertyValue("--chart-grid").trim();
+    const labelColor = canvasStyle.getPropertyValue("--chart-label").trim();
+    const transitionColor = canvasStyle.getPropertyValue("--chart-transition").trim();
+    const selectionColor = canvasStyle.getPropertyValue("--chart-selection").trim();
+    const markerOutline = canvasStyle.getPropertyValue("--chart-marker-outline").trim();
+    const normalColor = canvasStyle.getPropertyValue("--chart-normal").trim();
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
     context.clearRect(0, 0, chartWidth, CHART_HEIGHT);
 
@@ -93,12 +102,12 @@ export function PredictionTimeline({
     CLASS_ORDER.forEach((attackClass, index) => {
       const y = MARGINS.top + index * rowGap;
       context.beginPath();
-      context.strokeStyle = "rgba(145, 171, 196, 0.12)";
+      context.strokeStyle = gridColor;
       context.lineWidth = 1;
       context.moveTo(MARGINS.left, y);
       context.lineTo(chartWidth - MARGINS.right, y);
       context.stroke();
-      context.fillStyle = "#60788f";
+      context.fillStyle = labelColor;
       context.textAlign = "right";
       context.fillText(attackClass, MARGINS.left - 12, y);
     });
@@ -112,7 +121,9 @@ export function PredictionTimeline({
       const nextY = yForClass(next.predicted_class);
 
       context.beginPath();
-      context.strokeStyle = CLASS_COLORS[current.predicted_class];
+      context.strokeStyle = current.predicted_class === "Normal"
+        ? normalColor
+        : CLASS_COLORS[current.predicted_class];
       context.globalAlpha = current.predicted_class === "Normal" ? 0.55 : 1;
       context.lineWidth = current.predicted_class === "Normal" ? 2 : 3.5;
       context.moveTo(x, y);
@@ -121,7 +132,7 @@ export function PredictionTimeline({
 
       if (y !== nextY) {
         context.beginPath();
-        context.strokeStyle = "rgba(184, 203, 221, 0.55)";
+        context.strokeStyle = transitionColor;
         context.globalAlpha = 1;
         context.lineWidth = 1.5;
         context.moveTo(nextX, y);
@@ -138,7 +149,7 @@ export function PredictionTimeline({
       const isRare = prediction.predicted_class === "R2L" || prediction.predicted_class === "U2R";
       context.beginPath();
       context.fillStyle = CLASS_COLORS[prediction.predicted_class];
-      context.strokeStyle = isRare ? "#ffffff" : "rgba(5, 14, 23, 0.9)";
+      context.strokeStyle = isRare ? markerOutline : canvasStyle.color;
       context.lineWidth = isRare ? 2.5 : 1.5;
       context.arc(x, y, 5.5, 0, Math.PI * 2);
       context.fill();
@@ -153,20 +164,20 @@ export function PredictionTimeline({
         const x = xForIndex(selectedIndex);
         const y = yForClass(selected.predicted_class);
         context.beginPath();
-        context.strokeStyle = "#ffffff";
+        context.strokeStyle = selectionColor;
         context.lineWidth = 2;
         context.arc(x, y, 9, 0, Math.PI * 2);
         context.stroke();
       }
     }
 
-    context.fillStyle = "#60788f";
+    context.fillStyle = labelColor;
     context.textBaseline = "alphabetic";
     context.textAlign = "left";
     context.fillText(String(visibleStart), MARGINS.left, CHART_HEIGHT - 9);
     context.textAlign = "right";
     context.fillText(String(visibleEnd), chartWidth - MARGINS.right, CHART_HEIGHT - 9);
-  }, [chartWidth, selected, visible, visibleEnd, visibleStart]);
+  }, [chartWidth, selected, theme, visible, visibleEnd, visibleStart]);
 
   function predictionAt(clientX: number) {
     const canvas = canvasRef.current;
