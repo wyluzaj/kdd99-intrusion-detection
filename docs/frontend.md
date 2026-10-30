@@ -53,7 +53,9 @@ rekordu, pionowy skok jej zmianę, a markery wyróżniają wykrycia ataków.
 Przeciągnięcie myszą pozwala wrócić do wcześniejszego fragmentu również podczas
 odtwarzania, kółko myszy zmienia skalę, a wskazanie lub kliknięcie rekordu
 pokazuje jego numer, klasę i pewność. Podwójne kliknięcie albo przycisk „Powrót
-do bieżącego” przywraca śledzenie najnowszych decyzji.
+do bieżącego” przywraca śledzenie najnowszych decyzji. Kliknięcie markera ataku
+wyróżnia powiązany incydent w sekcji „Ostatnie wykrycia”, również gdy wybrany
+epizod jest starszy niż trzy najnowsze pozycje.
 
 ### Rejestr incydentów
 

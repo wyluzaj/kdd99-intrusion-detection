@@ -74,7 +74,9 @@ Wykrycia ataków mają dodatkowe markery. Użytkownik może w trakcie animacji
 przeciągać wykres myszą, aby przeglądać historię, zmieniać skalę kółkiem myszy
 oraz wskazać rekord, aby zobaczyć klasę i pewność. Przycisk „Powrót do
 bieżącego” i podwójne kliknięcie ponownie włączają śledzenie najnowszych
-rekordów. Wykres nie przedstawia przepustowości ani liczby rzeczywistych
+rekordów. Kliknięcie wykrycia ataku wyróżnia również odpowiadający mu incydent
+na liście „Ostatnie wykrycia”; starszy wybrany incydent pozostaje widoczny na
+tej liście. Wykres nie przedstawia przepustowości ani liczby rzeczywistych
 pakietów w sieci.
 
 Zakładka **Rejestr incydentów** przedstawia jeden wiersz dla całego okresu

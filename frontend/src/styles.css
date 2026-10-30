@@ -98,6 +98,9 @@ h3 { color: #f5f9ff; }
 .side-stack { display: grid; gap: 14px; }
 .incident-card { padding: 19px; }
 .incident-active { border-color: rgba(255,95,104,.35); background: linear-gradient(145deg, rgba(66,27,37,.58), rgba(17,28,42,.96)); box-shadow: 0 15px 40px rgba(0,0,0,.14); }
+.incident-selected { border-color: rgba(51,214,197,.8); background: linear-gradient(145deg, rgba(23,73,76,.58), rgba(17,28,42,.96)); box-shadow: 0 0 0 2px rgba(51,214,197,.16), 0 16px 42px rgba(0,0,0,.2); }
+.selected-label { margin-left: auto; color: var(--cyan); font-size: 9px; font-weight: 800; letter-spacing: .12em; }
+.selected-label + .incident-id { margin-left: 0; }
 .incident-topline { display: flex; align-items: center; justify-content: space-between; }
 .class-pill { padding: 4px 8px; border-radius: 5px; color: #ffc4c7; background: var(--red-soft); font-size: 10px; font-weight: 700; letter-spacing: .07em; }
 .class-probe { color: #ffd39c; background: rgba(255,184,92,.12); }

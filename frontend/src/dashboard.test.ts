@@ -3,6 +3,7 @@ import {
   buildIncidentSnapshot,
   isScenarioComplete,
   selectPredictionWindow,
+  selectRecentIncidents,
 } from "./dashboard";
 import type { DemoIncident, DemoPrediction } from "./types";
 
@@ -89,5 +90,23 @@ describe("logika dashboardu", () => {
     expect(visible[0].record_number).toBe(61);
     expect(visible.at(-1)?.record_number).toBe(120);
     expect(selectPredictionWindow(stream, 220, 60, 999).at(-1)?.record_number).toBe(220);
+  });
+
+  it("utrzymuje wybrany starszy incydent na liście ostatnich wykryć", () => {
+    const incidents = ["EP-001", "EP-002", "EP-003", "EP-004"].map((id) => ({
+      ...incident,
+      id,
+    }));
+
+    expect(selectRecentIncidents(incidents, "EP-001").map((item) => item.id)).toEqual([
+      "EP-001",
+      "EP-004",
+      "EP-003",
+    ]);
+    expect(selectRecentIncidents(incidents, "EP-004").map((item) => item.id)).toEqual([
+      "EP-004",
+      "EP-003",
+      "EP-002",
+    ]);
   });
 });

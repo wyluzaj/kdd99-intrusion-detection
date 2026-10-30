@@ -22,6 +22,20 @@ export function selectPredictionWindow(
   );
 }
 
+export function selectRecentIncidents(
+  incidents: DemoIncident[],
+  selectedIncidentId: string | null,
+  limit = 3,
+): DemoIncident[] {
+  const recent = incidents.slice(-limit).reverse();
+  if (!selectedIncidentId || recent.some((item) => item.id === selectedIncidentId)) {
+    return recent;
+  }
+
+  const selected = incidents.find((item) => item.id === selectedIncidentId);
+  return selected ? [selected, ...recent.slice(0, Math.max(0, limit - 1))] : recent;
+}
+
 export function buildIncidentSnapshot(
   incident: DemoIncident,
   predictions: DemoPrediction[],

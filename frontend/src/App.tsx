@@ -5,12 +5,17 @@ import {
   getTestSessionResult,
   loadApplication,
 } from "./api";
-import { buildIncidentSnapshot, isScenarioComplete } from "./dashboard";
+import {
+  buildIncidentSnapshot,
+  isScenarioComplete,
+  selectRecentIncidents,
+} from "./dashboard";
 import { PredictionTimeline } from "./PredictionTimeline";
 import type {
   ApplicationData,
   DashboardData,
   DemoIncident,
+  DemoPrediction,
   IncidentStatus,
   TestMode,
   TestSession,
@@ -36,11 +41,23 @@ function Metric({ label, value, detail, tone = "neutral" }: {
   );
 }
 
-function IncidentCard({ incident, active }: { incident: DemoIncident; active?: boolean }) {
+function IncidentCard({
+  incident,
+  active,
+  selected,
+}: {
+  incident: DemoIncident;
+  active?: boolean;
+  selected?: boolean;
+}) {
   return (
-    <article className={`incident-card ${active ? "incident-active" : ""}`}>
+    <article
+      aria-current={selected ? "true" : undefined}
+      className={`incident-card ${active ? "incident-active" : ""} ${selected ? "incident-selected" : ""}`}
+    >
       <div className="incident-topline">
         <span className={`class-pill class-${incident.attack_class.toLowerCase()}`}>{incident.attack_class}</span>
+        {selected && <span className="selected-label">WYBRANY</span>}
         <span className="incident-id">{incident.id}</span>
       </div>
       <h3>{active ? "Aktywne zagrożenie" : `Wykrycie ${incident.attack_class}`}</h3>
@@ -133,6 +150,7 @@ function App() {
   const [running, setRunning] = useState(true);
   const [view, setView] = useState<View>("tests");
   const [statuses, setStatuses] = useState<Record<string, IncidentStatus>>({});
+  const [selectedIncidentId, setSelectedIncidentId] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -180,11 +198,16 @@ function App() {
   const activeIncident = visibleIncidents.find(
     (item) => current && item.start_record <= current.record_end && item.close_record > current.record_end,
   );
+  const recentIncidents = useMemo(
+    () => selectRecentIncidents(visibleIncidents, selectedIncidentId),
+    [selectedIncidentId, visibleIncidents],
+  );
   const progress = data && current ? (current.record_end / data.demo.total_records) * 100 : 0;
 
   function reset() {
     setCurrentIndex(0);
     setStatuses({});
+    setSelectedIncidentId(null);
     setRunning(true);
     setView("monitoring");
   }
@@ -198,6 +221,7 @@ function App() {
     setStarting(true);
     setError(null);
     setStatuses({});
+    setSelectedIncidentId(null);
     try {
       let currentSession = await createTestSession(mode);
       setSession(currentSession);
@@ -219,6 +243,20 @@ function App() {
     } finally {
       setStarting(false);
     }
+  }
+
+  function selectPrediction(prediction: DemoPrediction) {
+    if (prediction.predicted_class === "Normal") {
+      setSelectedIncidentId(null);
+      return;
+    }
+    const incident = data?.demo.incidents.find(
+      (item) =>
+        item.attack_class === prediction.predicted_class &&
+        item.start_record <= prediction.record_number &&
+        item.end_record >= prediction.record_number,
+    );
+    setSelectedIncidentId(incident?.id ?? null);
   }
 
   if (error) {
@@ -302,7 +340,11 @@ function App() {
             <section className="monitor-grid">
               <div className="panel chart-panel">
                 <div className="panel-heading"><div><p className="eyebrow">TELEMETRIA</p><h2>Klasyfikacja kolejnych rekordów</h2></div></div>
-                <PredictionTimeline predictions={data.demo.predictions} currentRecord={current.record_end} />
+                <PredictionTimeline
+                  predictions={data.demo.predictions}
+                  currentRecord={current.record_end}
+                  onSelectPrediction={selectPrediction}
+                />
                 <p className="panel-note">Linia schodkowa pokazuje indywidualne decyzje klasyfikatora. Pionowy skok oznacza zmianę klasy, a wyróżnione markery wskazują wykrycia ataków.</p>
               </div>
               <div className="side-stack">
@@ -318,7 +360,7 @@ function App() {
 
             <section className="panel recent-panel">
               <div className="panel-heading"><div><p className="eyebrow">HISTORIA</p><h2>Ostatnie wykrycia</h2></div><button className="text-button" onClick={() => setView("incidents")}>Pokaż rejestr →</button></div>
-              {visibleIncidents.length ? <div className="recent-list">{visibleIncidents.slice(-3).reverse().map((incident) => <IncidentCard key={incident.id} incident={incident} />)}</div> : <p className="empty">Pierwsze wykrycie pojawi się po sklasyfikowaniu rekordu jako atak.</p>}
+              {visibleIncidents.length ? <div className="recent-list">{recentIncidents.map((incident) => <IncidentCard key={incident.id} incident={incident} selected={incident.id === selectedIncidentId} />)}</div> : <p className="empty">Pierwsze wykrycie pojawi się po sklasyfikowaniu rekordu jako atak.</p>}
             </section>
           </>
         )}

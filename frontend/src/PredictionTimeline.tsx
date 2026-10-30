@@ -27,9 +27,11 @@ function clamp(value: number, minimum: number, maximum: number) {
 export function PredictionTimeline({
   predictions,
   currentRecord,
+  onSelectPrediction,
 }: {
   predictions: DemoPrediction[];
   currentRecord: number;
+  onSelectPrediction?: (prediction: DemoPrediction) => void;
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const dragRef = useRef<{ pointerId: number; startX: number; startEnd: number } | null>(null);
@@ -212,7 +214,9 @@ export function PredictionTimeline({
               suppressClickRef.current = false;
               return;
             }
-            setSelected(predictionAt(event.clientX));
+            const prediction = predictionAt(event.clientX);
+            setSelected(prediction);
+            if (prediction) onSelectPrediction?.(prediction);
           }}
           onDoubleClick={returnToLive}
           onMouseLeave={() => setHovered(null)}
