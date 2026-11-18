@@ -1,10 +1,10 @@
 {
-  "created_at_utc": "2026-10-25T15:50:26.948716+00:00",
-  "fingerprint": "B0FA4874E26AA8B8C3DB4BF1056619CE2039D73C36EC83A8686CC026B8D55E27",
+  "created_at_utc": "2026-11-18T15:35:51.257168+00:00",
+  "fingerprint": "02A4A4D268476868678B4517B941C733C498621BE35A05B0EC3B44F7A39A4D5C",
   "metadata": {
     "schema_version": 1,
     "experiment": "final-model-evaluation",
-    "git_commit": "8146b6514003848190098232435e6809df1e0358",
+    "git_commit": "1bcca4ea10502b21949e96e8221dbc0503c5dcec",
     "runtime": {
       "python": "3.14.4",
       "python_implementation": "CPython",
@@ -251,8 +251,8 @@
   },
   "outputs": {
     "summary.csv": {
-      "size_bytes": 365,
-      "sha256": "1E43D3B251C41A2DB0EC82D49982FD651FCA5ED2018F447CE5497E054ADF3619"
+      "size_bytes": 366,
+      "sha256": "29FF13E41EDC179CB50004F2FFB5DF7435897C82705F7195ED90A528F923684F"
     },
     "per_class.csv": {
       "size_bytes": 381,
@@ -265,6 +265,10 @@
     "attack_novelty.csv": {
       "size_bytes": 190,
       "sha256": "EE1BBCC78DB9EE3B0C24D801A8910ADA870B647CDC6AC0B0F3FF0230DD55B5AF"
+    },
+    "per_attack_type.csv": {
+      "size_bytes": 1889,
+      "sha256": "92F20465C89B451EDCFA60F9877059DC2900E802D3D361D1ADBD82C41EC33AED"
     }
   }
 }
