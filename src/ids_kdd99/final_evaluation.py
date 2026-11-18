@@ -30,6 +30,7 @@ class FinalEvaluation:
     per_class: pd.DataFrame
     confusion_matrix: pd.DataFrame
     attack_novelty: pd.DataFrame
+    per_attack_type: pd.DataFrame
 
 
 def fit_and_evaluate(
@@ -133,7 +134,19 @@ def fit_and_evaluate(
         training_attack_types,
         test_attack_types,
     )
-    return FinalEvaluation(summary, per_class, confusion, attack_novelty)
+    per_attack_type = _summarize_attack_types(
+        test_target,
+        predictions,
+        training_attack_types,
+        test_attack_types,
+    )
+    return FinalEvaluation(
+        summary,
+        per_class,
+        confusion,
+        attack_novelty,
+        per_attack_type,
+    )
 
 
 def _summarize_attack_novelty(
@@ -200,6 +213,63 @@ def _summarize_attack_novelty(
     return pd.DataFrame(rows, columns=columns)
 
 
+def _summarize_attack_types(
+    test_target: pd.Series,
+    predictions: Any,
+    training_attack_types: pd.Series | None,
+    test_attack_types: pd.Series | None,
+) -> pd.DataFrame:
+    """Policz, jak model klasyfikuje rekordy każdego szczegółowego typu."""
+    columns = (
+        "attack_type",
+        "class",
+        "in_training",
+        "train_rows",
+        "test_rows",
+        "correct_class",
+        "recall",
+        "as_normal",
+        "as_normal_share",
+        "most_common_pred",
+    )
+    if training_attack_types is None or test_attack_types is None:
+        return pd.DataFrame(columns=columns)
+    if len(test_attack_types) != len(test_target):
+        raise ValueError("Liczba typów ataków nie odpowiada zbiorowi testowemu.")
+
+    training_counts = training_attack_types.astype(str).value_counts()
+    results = pd.DataFrame(
+        {
+            "attack_type": test_attack_types.astype(str).to_numpy(),
+            "class": test_target.to_numpy(),
+            "prediction": pd.Series(predictions).to_numpy(),
+        }
+    )
+    rows = []
+    for attack_type, group in results.groupby("attack_type"):
+        correct = group["prediction"] == group["class"]
+        as_normal = group["prediction"] == "Normal"
+        rows.append(
+            {
+                "attack_type": attack_type,
+                "class": group["class"].iloc[0],
+                "in_training": attack_type in training_counts.index,
+                "train_rows": int(training_counts.get(attack_type, 0)),
+                "test_rows": len(group),
+                "correct_class": int(correct.sum()),
+                "recall": round(float(correct.mean()), 4),
+                "as_normal": int(as_normal.sum()),
+                "as_normal_share": round(float(as_normal.mean()), 4),
+                "most_common_pred": group["prediction"].value_counts().idxmax(),
+            }
+        )
+    return (
+        pd.DataFrame(rows, columns=columns)
+        .sort_values(["class", "test_rows"], ascending=[True, False])
+        .reset_index(drop=True)
+    )
+
+
 def save_final_artifacts(
     evaluation: FinalEvaluation,
     fitted_pipeline: BaseEstimator,
@@ -215,12 +285,17 @@ def save_final_artifacts(
     evaluation.per_class.to_csv(destination / "per_class.csv", index=False)
     evaluation.confusion_matrix.to_csv(destination / "confusion_matrix.csv")
     evaluation.attack_novelty.to_csv(destination / "attack_novelty.csv", index=False)
+    evaluation.per_attack_type.to_csv(
+        destination / "per_attack_type.csv",
+        index=False,
+    )
     joblib.dump(fitted_pipeline, destination / "random_forest.joblib")
     output_files = (
         "summary.csv",
         "per_class.csv",
         "confusion_matrix.csv",
         "attack_novelty.csv",
+        "per_attack_type.csv",
         "random_forest.joblib",
     )
     if experiment_metadata is not None:
@@ -239,6 +314,10 @@ def save_final_artifacts(
             report_destination / "attack_novelty.csv",
             index=False,
         )
+        evaluation.per_attack_type.to_csv(
+            report_destination / "per_attack_type.csv",
+            index=False,
+        )
         if experiment_metadata is not None:
             write_experiment_manifest(
                 report_destination,
@@ -248,5 +327,6 @@ def save_final_artifacts(
                     "per_class.csv",
                     "confusion_matrix.csv",
                     "attack_novelty.csv",
+                    "per_attack_type.csv",
                 ),
             )

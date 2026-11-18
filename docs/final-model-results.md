@@ -36,7 +36,7 @@ ataków. Różnica między accuracy `0,9237` a macro F1 `0,5829` wynika z silneg
 niezrównoważenia klas. Liczna klasa Normal ma duży wpływ na accuracy, podczas
 gdy każda klasa ma jednakowy wpływ na macro F1.
 
-Trening trwał około 37,57 s, a predykcja całego zbioru testowego około 1,73 s.
+Trening trwał około 27,06 s, a predykcja całego zbioru testowego około 1,51 s.
 Czasy są zależne od komputera i mają charakter orientacyjny.
 
 ## Metryki klas
@@ -86,6 +86,25 @@ Dla nowych typów R2L recall wynosi `0`, a dla nowych typów U2R `0,0284`.
 Wyniki wskazują na zmianę rozkładu danych oraz ograniczoną zdolność modelu
 do rozpoznawania nieznanych wcześniej wariantów ataków. Jest to istotne
 ograniczenie klasyfikatora nadzorowanego opartego na historycznych etykietach.
+
+## Wyniki typów ataków
+
+Plik `per_attack_type.csv` podaje dla każdego szczegółowego typu ruchu w
+oczyszczonym teście: klasę, obecność typu w treningu (`in_training`), liczbę
+rekordów w treningu i teście, liczbę rekordów przypisanych do właściwej klasy
+(`correct_class`, `recall`), liczbę i udział rekordów uznanych za Normal
+(`as_normal`, `as_normal_share`) oraz najczęstszą predykcję.
+
+Tabela wyjaśnia, skąd biorą się pominięte ataki w macierzy pomyłek:
+
+- DoS: 1 291 z 1 301 rekordów uznanych za Normal należy do trzech typów
+  nieobecnych w treningu (`processtable` 744, `mailbomb` 308, `apache2` 239).
+- Probe: 830 z 844 rekordów uznanych za Normal to nowy typ `mscan`.
+- R2L: `guess_passwd` i `warezmaster` to 2 304 z 2 884 rekordów testowych,
+  a w treningu było ich 53 i 20; żaden z 1 302 rekordów `guess_passwd` nie
+  został przypisany do R2L.
+- U2R: 145 z 215 rekordów to nowy typ `httptunnel`; żaden nie został
+  przypisany do U2R.
 
 ## Wniosek
 
