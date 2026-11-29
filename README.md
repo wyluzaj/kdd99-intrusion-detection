@@ -1,3 +1,31 @@
+# XNetwork – ML-based network intrusion detection
+
+> 🇬🇧 **English summary.** Full documentation in Polish below (engineering thesis).
+
+Engineering thesis project: a comparison of machine learning methods for classifying network traffic on the **KDD Cup 1999** dataset, and **XNetwork**, a web console that classifies a replayed stream of historical records with the selected model (it does not capture live traffic).
+
+- **6 models compared:** Decision Tree, Random Forest, k-NN, Logistic Regression, Gaussian Naive Bayes, MLP.
+- **5 classes:** Normal, DoS, Probe, R2L, U2R.
+- **Selection criterion:** macro F1 in stratified 5-fold cross-validation. **Random Forest** won, reaching accuracy 0.9237 and macro F1 0.5829 on the independent `corrected` test set (the gap comes from the rare R2L and U2R classes).
+- **Stack:** Python, pandas, scikit-learn, FastAPI, React + TypeScript (Vite), Docker Compose, pytest, Vitest, Ruff, GitHub Actions CI.
+
+**Results**
+
+![Model comparison](docs/model-comparison.png)
+
+![Confusion matrix](docs/confusion-matrix.png)
+
+The model recognises Normal and DoS traffic well but misses most R2L and U2R attacks. A large part of the misses comes from attack types that appear in the test set but never in the training data (17 new types), which is a known limitation of supervised detection based on historical labels.
+
+**Quick start**
+
+The dataset and the trained model are not stored in the repository.
+
+1. Download [kddcup.data_10_percent.zip](http://kdd.org/cupfiles/KDDCupData/1999/kddcup.data_10_percent.zip) and [corrected.zip](http://kdd.org/cupfiles/KDDCupData/1999/corrected.zip) from the official KDD Cup 1999 page and unzip them into `data/raw/`.
+2. Install the package (`pip install -e ".[dev]"`) and train the final model with `kdd99-evaluate-final`.
+3. Start the app with `docker compose up --build -d` and open the console at http://127.0.0.1:8080.
+
+---
 # KDD99 Intrusion Detection
 
 [![Kontrola jakości](https://github.com/wyluzaj/kdd99-intrusion-detection/actions/workflows/ci.yml/badge.svg)](https://github.com/wyluzaj/kdd99-intrusion-detection/actions/workflows/ci.yml)
